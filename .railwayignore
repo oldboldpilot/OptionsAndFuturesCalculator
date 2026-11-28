@@ -18,9 +18,23 @@ node_modules
 **/node_modules
 
 # Model training / dataset tooling. The container build never references it --
-# `grep -c 'agent' backend/Dockerfile` is 0 -- and it is 35 MB of Python and
-# datasets that would otherwise ride along on every deploy.
+# `grep -c 'agent' backend/Dockerfile` is 0 -- and it is 61 MiB of tracked files
+# (3022 of them, measured 2026-11-28) that would otherwise ride along on every
+# deploy. NOTE this pattern is UNANCHORED: tar matches the name at any depth, so
+# it also drops backend/sensen/agent. scripts/railway_deploy.sh's preflight now
+# expands it the same way; it used to consider only patterns written as a path
+# under backend/, and so parked nothing for this line.
 agent
+
+# sensen's OWN server tree. This image builds `calculator_engine`; it never builds
+# sensen_serve, and the 22 tracked files here are that target's sources plus three
+# Python scripts. Shipping them is not free: sensen's configure-time closure gate
+# scans this directory for imports, and at pin 085fdd07e5 sensen_serve.cpp imports
+# sensen.agent.model_admission, whose provider file lives in the `agent` tree
+# excluded above. Deployment b5654bc1 (2026-11-28) therefore died at CMake generate
+# on a module needed only by a target this image does not build. Excluding the tree
+# removes the demand rather than shipping 61 MiB to satisfy it.
+backend/sensen/server
 
 # Build outputs.
 #
