@@ -105,12 +105,36 @@ UPLOAD_ARGS=(
     # what this preflight exists to catch. Every excluded path that is a directory
     # INSIDE the build's source root is parked; a path that no longer exists, or
     # that names a file, is skipped.
+    # AN UNANCHORED PATTERN IS THE ONE THIS MISSED. `grep -E '^backend/'` kept only
+    # patterns written as a path under the source root, but `tar --exclude-from`
+    # matches a bare name like `agent` against EVERY path component at any depth, so
+    # `.railwayignore`'s line 23 silently dropped all 3022 files of
+    # backend/sensen/agent while this preflight parked nothing and reported a clean
+    # configure. Deployment b5654bc1 (2026-11-28) then failed at CMake generate on
+    #     sensen_serve.cpp imports 'sensen.agent.model_admission', which is NOT in
+    #     SENSEN_SERVER_ONLY_MODULE_FILES
+    # because the module's provider file lives in that tree. A gate that models the
+    # exclude list more narrowly than tar does cannot see what tar removes.
+    #
+    # So a bare name is expanded to every directory of that name under the source
+    # root, which is what tar will actually match. backend/build* is pruned: those
+    # are build directories, not sources, and parking the configured one would break
+    # the very configure this check runs.
     mapfile -t PARKED_TREES < <(
-        grep -vE '^\s*(#|$)' .railwayignore \
-        | sed -E 's#/+$##' \
-        | grep -E '^backend/' \
-        | grep -vE '[*?\[]' \
-        | while read -r cand; do [[ -d "$cand" ]] && printf '%s\n' "$cand"; done
+        {
+            grep -vE '^\s*(#|$)' .railwayignore \
+            | sed -E 's#/+$##' \
+            | grep -vE '[*?\[]' \
+            | while read -r cand; do
+                case "$cand" in
+                    backend/*) [[ -d "$cand" ]] && printf '%s\n' "$cand" ;;
+                    */*)       : ;;  # anchored outside the build's source root
+                    *)         find backend -type d -name "$cand" \
+                                   -not -path 'backend/build*' \
+                                   -not -path '*/.git/*' 2>/dev/null ;;
+                esac
+              done
+        } | sort -u
     )
     if [[ ! -f backend/build/CMakeCache.txt ]]; then
         echo "PREFLIGHT SKIPPED: backend/build is not configured, so the"
