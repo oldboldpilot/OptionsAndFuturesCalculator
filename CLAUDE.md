@@ -44,9 +44,14 @@ heading. Find one with grep -n '^## ' docs/ENGINEERING_NOTES.md and read it by l
 - Set `CCACHE_DISABLE=1` whenever a module interface changed and the binary will be measured, mutated or deployed: ccache does
   not hash imported module interfaces.
 - Never initialise sensen's submodules recursively here; it opens a flag gate and breaks the shared std.pcm.
-- After moving the sensen pin, run `scripts/sensen_module_closure.py --check`. It is CLEAN at a good pin (measured
-  2026-11-26, both sides of a bump), so a failure names a real module the slim groups do not build: trust it rather
-  than spending a 5905-step build to be told the same thing. sensen master was red on it for 259 commits.
+- After moving the sensen pin, run `scripts/sensen_module_closure.py --check`. A failure names a real module the slim
+  groups do not build, so read it before spending a 5905-step build. But a PASS settles only the import graph: the walk
+  follows `import` edges and a plain CALL is not one. Measured 2026-11-28 at pin 085fdd07e5 -- the walk was clean and
+  `calculator_engine` then failed to link with 24 undefined `sensen::metal::*` references, because llama_model defines
+  metalSequence unguarded and the linker pulls that object out of the archive through the call. Link before believing a
+  pin. At this pin the walk reports two EXTRA modules, graph_search and semnet: `GROUPS ALL` selects the SEMNET group
+  and nothing in this backend imports it, which is a property of ALL and not an omission. sensen master was red on the
+  check for 259 commits.
 - Optional shared compile cache, BMI-aware where ccache is not: configure with -DSENSEN_COMPILE_CACHE=ON. Measured
   73 s to 5 s for sensen_slim in a fresh build directory, byte-identical output. Off unless asked; the deploy image
   does not use it, so it changes nothing that ships.
