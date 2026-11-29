@@ -50,8 +50,11 @@ heading. Find one with grep -n '^## ' docs/ENGINEERING_NOTES.md and read it by l
   `calculator_engine` then failed to link with 24 undefined `sensen::metal::*` references, because llama_model defines
   metalSequence unguarded and the linker pulls that object out of the archive through the call. Link before believing a
   pin. At this pin the walk reports two EXTRA modules, graph_search and semnet: `GROUPS ALL` selects the SEMNET group
-  and nothing in this backend imports it, which is a property of ALL and not an omission. sensen master was red on the
-  check for 259 commits.
+  and nothing in this backend imports it, which is a property of ALL and not an omission. Those two are now DECLARED in
+  `scripts/sensen_module_closure.py` with that reason, so the gate exits 0 on them while still failing on any other
+  EXTRA, on either of them CEASING to be extra, and on everything else the checker reports;
+  `scripts/check_sensen_closure_exceptions.py` is the control for that narrowness, in CI's policy job. sensen master was
+  red on the check for 259 commits.
 - Optional shared compile cache, BMI-aware where ccache is not: configure with -DSENSEN_COMPILE_CACHE=ON. Measured
   73 s to 5 s for sensen_slim in a fresh build directory, byte-identical output. Off unless asked; the deploy image
   does not use it, so it changes nothing that ships.
