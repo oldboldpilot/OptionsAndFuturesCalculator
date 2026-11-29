@@ -116,3 +116,12 @@ jobs:
       # network, no podman and no state of this checkout's own.
       - name: Gateway deploy guard
         run: ./scripts/check_gateway_deploy_guard.sh
+
+      # `scripts/sensen_module_closure.py --check` DISCOUNTS two EXTRA findings this engine
+      # expects, because it builds GROUPS ALL and imports nothing from SEMNET. A discount is how
+      # a gate goes quiet, so this asserts the discount is narrow: the live case passes and five
+      # real problems -- a new extra, an exception whose condition has gone, a MISSING module, a
+      # layering violation, and a checker failure that is not an EXTRA -- still fail. It imports
+      # the gate and feeds it the checker's own text, so it needs no submodule and no build.
+      - name: Closure-gate exceptions stay narrow
+        run: ./scripts/check_sensen_closure_exceptions.py
