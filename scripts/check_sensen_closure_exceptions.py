@@ -7,7 +7,7 @@ WHY THIS EXISTS. That gate discounts two EXTRA findings the engine expects, beca
 `GROUPS ALL` and imports nothing from SEMNET. A discount is how a gate goes quiet: the failure it
 was built to catch still prints, and the exit status stops saying so. So every arm below feeds the
 verdict function the EXACT text the checker prints, and asserts the status -- the live case passes,
-and five different real problems still fail.
+and five different real problems still fail.\n\nThe gate grew a SECOND arm on 2026-11-29, for sensen's BUILD_SERVER_ONLY module list -- the closure the\nslim walk never looked at, and the one that actually failed a production deploy. Its arms are below\nthe slim ones, and the third of them is the counterpart of the stale-exception arm: a check that stops\nrunning must fail, because a configure that skipped it looks exactly like one that passed.
 
 The third arm is the one that matters most over time: an exception whose condition has GONE must
 fail, or a module that someone wired into the engine for real would stay discounted forever.
@@ -45,6 +45,37 @@ ARMS = (
      "registry: numeric_lexer.cppm is listed in two groups\n", 1, 1),
 )
 
+# ---------------------------------------------------------------------------
+# The SECOND closure: SENSEN_SERVER_ONLY_MODULE_FILES, judged by server_only_verdict().
+# ---------------------------------------------------------------------------
+# CMake's own receipt that the check executed. The gate requires it, because a configure that
+# skipped the check prints no error either, and reading that silence as a pass is what let
+# deployment b5654bc1 reach Railway.
+RECEIPT = ("-- sensen_check_module_closure(SENSEN_SERVER_ONLY_MODULE_FILES) verified in 384 ms "
+           "(total: 384 ms)\n-- Configuring done (6.8s)\n")
+
+# Verbatim from the build log of deployment b5654bc1 (2026-11-28). A control that paraphrases the
+# text it is meant to recognise tests the paraphrase.
+OPEN = """CMake Error at sensen/cmake/CheckModuleClosure.cmake:1135 (message):
+  BUILD_SERVER_ONLY's module list (SENSEN_SERVER_ONLY_MODULE_FILES) is not
+  transitively closed under import sensen.*:
+
+    - server file sensen_serve.cpp imports 'sensen.agent.model_admission', which is NOT in SENSEN_SERVER_ONLY_MODULE_FILES
+
+  Add the missing module(s) to SENSEN_SERVER_ONLY_MODULE_FILES in
+  src/CMakeLists.txt, in dependency order (see the comments already there).
+-- Configuring incomplete, errors occurred!
+"""
+
+SERVER_ARMS = (
+    ("the live case: the check ran and the list is closed", RECEIPT, 0, 0),
+    ("the closure is OPEN -- the exact text that failed the deploy", OPEN, 1, 1),
+    ("the check NEVER RAN, so a clean configure proves nothing",
+     "-- Configuring done (0.0s)\n-- Configuring done (6.8s)\n", 0, 1),
+    ("the configure failed for a reason that is not the closure",
+     RECEIPT + "CMake Error: could not find a compiler\n", 1, 1),
+)
+
 
 def main() -> int:
     if not GATE.is_file():
@@ -55,11 +86,14 @@ def main() -> int:
     spec.loader.exec_module(gate)
 
     failures = 0
-    for name, text, code, want in ARMS:
-        got = gate.verdict(text, code)
-        ok = got == want
-        failures += not ok
-        print(f"{'PASS' if ok else 'FAIL'}  exit={got} (want {want})  {name}", file=sys.stderr)
+    for label, arms, fn in (("slim", ARMS, gate.verdict),
+                            ("server-only", SERVER_ARMS, gate.server_only_verdict)):
+        for name, text, code, want in arms:
+            got = fn(text, code)
+            ok = got == want
+            failures += not ok
+            print(f"{'PASS' if ok else 'FAIL'}  [{label}] exit={got} (want {want})  {name}",
+                  file=sys.stderr)
 
     # The declared set must not be empty, or every arm above would pass vacuously.
     if not gate.EXPECTED_EXTRA:
@@ -71,8 +105,9 @@ def main() -> int:
             print(f"FAIL: {mod} is discounted without a reason worth reading.", file=sys.stderr)
             failures += 1
 
-    print(f"{len(ARMS)} arms, {len(gate.EXPECTED_EXTRA)} declared exception(s), "
-          f"{failures} failure(s)", file=sys.stderr)
+    print(f"{len(ARMS) + len(SERVER_ARMS)} arms across both closures, "
+          f"{len(gate.EXPECTED_EXTRA)} declared exception(s), {failures} failure(s)",
+          file=sys.stderr)
     return 1 if failures else 0
 
 

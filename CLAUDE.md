@@ -54,7 +54,14 @@ heading. Find one with grep -n '^## ' docs/ENGINEERING_NOTES.md and read it by l
   `scripts/sensen_module_closure.py` with that reason, so the gate exits 0 on them while still failing on any other
   EXTRA, on either of them CEASING to be extra, and on everything else the checker reports;
   `scripts/check_sensen_closure_exceptions.py` is the control for that narrowness, in CI's policy job. sensen master was
-  red on the check for 259 commits.
+  red on the check for 259 commits. THAT WALK IS ONLY ONE OF TWO CLOSURES, and until 2026-11-29 this gate checked the
+  other one not at all: sensen's BUILD_SERVER_ONLY module list is hand-maintained and enforced by CMake on every
+  configure, not by the slim walk, so a bump could leave it open while this script printed PASS -- which is how a
+  production deploy died 2391 ms into configure on 2026-11-28 naming a module sensen_serve imports and the list omits.
+  The gate now runs that real check too, by reconfiguring an already configured pin-check build directory rather than
+  reimplementing the rule, because two implementations of one invariant can disagree. Measured 2026-11-29: 8.4 s for
+  the reconfigure, 384 ms of it the check. It REFUSES when that directory is not configured instead of skipping, and
+  it requires CMake's own "verified in N ms" line, because a configure that never ran the check prints no error either.
 - Optional shared compile cache, BMI-aware where ccache is not: configure with -DSENSEN_COMPILE_CACHE=ON. Measured
   73 s to 5 s for sensen_slim in a fresh build directory, byte-identical output. Off unless asked; the deploy image
   does not use it, so it changes nothing that ships.
