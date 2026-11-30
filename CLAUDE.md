@@ -62,6 +62,20 @@ heading. Find one with grep -n '^## ' docs/ENGINEERING_NOTES.md and read it by l
   reimplementing the rule, because two implementations of one invariant can disagree. Measured 2026-11-29: 8.4 s for
   the reconfigure, 384 ms of it the check. It REFUSES when that directory is not configured instead of skipping, and
   it requires CMake's own "verified in N ms" line, because a configure that never ran the check prints no error either.
+  BUMPED to 5a6f836140 on 2026-11-29, 981 commits on from 9a44ba5532, and the gate paid for itself
+  on the first run: the tip was RED. sensen a1e8b95a77 (2026-11-28) moved the MCTS and
+  metaheuristic Prolog predicates to discovered DI plugins, which introduced
+  logic_foreign/logic_foreign_callback_port as the static seam they load through and gave it three
+  importers, and listed it in no slim group. sensen's own full build stays green because it compiles
+  every translation unit; every slim consumer taking LOGIC breaks, the mortgage assistant included
+  (GROUPS ENCODER LOGIC SEMNET). Fixed upstream in sensen 5a6f836140 by listing the port beside its
+  sibling. THE RULE THAT GENERALISES: a DI plugin refactor must register its new port in the group
+  list as part of the same change, because the boundary moves a dependency from compile time to run
+  time, where a reader no longer sees it and the linker still does. Verified at this pin -- both gate
+  arms exit 0, 263 files, and calculator_engine links with zero undefined references under
+  CCACHE_DISABLE=1. Note also that sensen master advanced 25 commits DURING that verification and
+  the first push was rejected: re-measure after the rebase rather than carrying a green forward from
+  the base you started on.
 - Optional shared compile cache, BMI-aware where ccache is not: configure with -DSENSEN_COMPILE_CACHE=ON. Measured
   73 s to 5 s for sensen_slim in a fresh build directory, byte-identical output. Off unless asked; the deploy image
   does not use it, so it changes nothing that ships.
