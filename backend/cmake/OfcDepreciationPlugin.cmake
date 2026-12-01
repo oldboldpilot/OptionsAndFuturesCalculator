@@ -70,12 +70,18 @@ function(ofc_add_depreciation_plugin name)
         VISIBILITY_INLINES_HIDDEN ON
         LIBRARY_OUTPUT_DIRECTORY "${_dir}"
         RUNTIME_OUTPUT_DIRECTORY "${_dir}")
+    # BOTH RPATHS POINT AT `lib/`, two directories up, because that is where
+    # `depreciation_rule_port` lives in the build tree AND in the install tree --
+    # a plugin at lib/sensen/depreciation finds it at lib/. The install variant
+    # said `$ORIGIN/..`, which resolves to lib/sensen and holds nothing; nothing
+    # exercises an install of these today, so it was wrong by construction rather
+    # than wrong in use.
     if(UNIX AND NOT APPLE)
         set_property(TARGET ${_target} APPEND PROPERTY BUILD_RPATH "$ORIGIN/../..")
-        set_property(TARGET ${_target} APPEND PROPERTY INSTALL_RPATH "$ORIGIN/..")
+        set_property(TARGET ${_target} APPEND PROPERTY INSTALL_RPATH "$ORIGIN/../..")
     elseif(APPLE)
         set_property(TARGET ${_target} APPEND PROPERTY BUILD_RPATH "@loader_path/../..")
-        set_property(TARGET ${_target} APPEND PROPERTY INSTALL_RPATH "@loader_path/..")
+        set_property(TARGET ${_target} APPEND PROPERTY INSTALL_RPATH "@loader_path/../..")
     endif()
     add_dependencies(${_target} std_module depreciation_rule_port)
 

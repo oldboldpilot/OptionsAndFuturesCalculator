@@ -20,6 +20,7 @@ import mortgage_explanation;
 import quota;
 import state_refresh;
 import api_key;
+import depreciation_rule_port;
 
 // SGEE: used ONLY by the four option-pricing RPCs' shared request-lifecycle
 // graph (PriceOptionTree, PriceBlackScholes, PriceOptionMonteCarlo,
@@ -31,6 +32,9 @@ import sgee.runtime.interpreter;
 import sgee.runtime.action_registry;
 import sgee.core.blueprint;
 import sgee.core.types;
+
+/// The depreciation DI seam. The engine knows the PORT and never a rule set.
+namespace dep = mortgage_calculator::depreciation;
 
 namespace options_calculator::finance {
 
@@ -2534,6 +2538,155 @@ class FinanceServiceImpl final : public sensen::finance::Finance::Service {
                 return Status(grpc::StatusCode::INVALID_ARGUMENT, "unknown depreciation method");
         }
         response->set_value(v);
+        return Status::OK;
+    }
+
+    // -- Accelerated depreciation elections ----------------------------------
+    //
+    // THE ENGINE LINKS THE PORT, NOT THE RULES. Every figure below comes from a plugin
+    // discovered under `lib/sensen/depreciation` at run time, so a tax year is added by sourcing
+    // it into that plugin's manifest and restarting -- never by rebuilding this file. These two
+    // handlers are deliberately the only place the engine knows the word "§179".
+
+    auto GetDepreciationCapabilities(ServerContext* context,
+                                     const sensen::finance::DepreciationCapabilitiesRequest* request,
+                                     sensen::finance::DepreciationCapabilitiesResponse* response)
+        -> Status override {
+        if (request == nullptr || response == nullptr) {
+            return Status(grpc::StatusCode::INTERNAL, "Null request or response from transport");
+        }
+        CHARGE("GetDepreciationCapabilities", quota::cost_default());
+        const auto& report = dep::loadDepreciationRules();
+        for (const auto f : dep::availableFeatures()) {
+            response->add_features(std::string{dep::to_string(f)});
+        }
+        for (const auto& p : report.loaded) {
+            for (const auto& name : p.rule_sets) { response->add_rule_sets(name); }
+        }
+        // A REFUSAL IS AN ANSWER, NOT A LOG LINE. "No rules installed" and "a rule plugin was
+        // refused because its manifest disagreed with its code" call for completely different
+        // responses from whoever is looking, so the refusals travel to the caller.
+        for (const auto& r : report.refusals) { response->add_refusals(r); }
+        // The years any installed rule set will actually serve: verified, resolvable rows only.
+        std::set<int> years;
+        const std::vector<dep::Feature> any{dep::Feature::Section179};
+        for (int year = 2015; year <= 2040; ++year) {
+            if (const auto* rules = dep::ruleSetFor(year, any); rules != nullptr) {
+                for (const auto y : rules->supportedYears()) { years.insert(y); }
+            }
+        }
+        for (const auto y : years) { response->add_supported_years(y); }
+        return Status::OK;
+    }
+
+    auto ComputeSection179Election(ServerContext* context,
+                                   const sensen::finance::Section179ElectionRequest* request,
+                                   sensen::finance::Section179ElectionResponse* response)
+        -> Status override {
+        if (request == nullptr || response == nullptr) {
+            return Status(grpc::StatusCode::INTERNAL, "Null request or response from transport");
+        }
+        CHARGE("ComputeSection179Election", quota::cost_default());
+        if (auto st = require_finite(request->cost(), "cost"); !st.ok()) { return st; }
+        if (auto st = require_finite(request->business_use_fraction(), "business_use_fraction");
+            !st.ok()) {
+            return st;
+        }
+        if (auto st = require_finite(request->total_placed_in_service(), "total_placed_in_service");
+            !st.ok()) {
+            return st;
+        }
+
+        dep::ElectionInput in{};
+        in.tax_year = request->tax_year();
+        in.cost = request->cost();
+        in.business_use_fraction = request->business_use_fraction();
+        in.total_placed_in_service = request->total_placed_in_service();
+        in.elect_section_179 = request->elect_section_179();
+        in.elect_bonus = request->elect_bonus();
+        switch (request->kind()) {
+            case sensen::finance::Section179ElectionRequest::HEAVY_SUV:
+                in.kind = dep::PropertyKind::HeavySuv;
+                break;
+            case sensen::finance::Section179ElectionRequest::EXEMPT_WORK_VEHICLE:
+                in.kind = dep::PropertyKind::ExemptWorkVehicle;
+                break;
+            case sensen::finance::Section179ElectionRequest::OTHER_EQUIPMENT:
+                in.kind = dep::PropertyKind::OtherEquipment;
+                break;
+            case sensen::finance::Section179ElectionRequest::PASSENGER_VEHICLE:
+            default:
+                in.kind = dep::PropertyKind::PassengerVehicle;
+                break;
+        }
+
+        // AN EMPTY `acquired_on` IS "NOT SUPPLIED", WHICH IS NOT THE SAME AS A DATE. A year whose
+        // §168(k) percentage depends on it refuses the request by name; parsing "" into some
+        // epoch would silently pick the oldest branch, which for 2025 is 40% against 100%.
+        if (!request->acquired_on().empty()) {
+            const auto& text = request->acquired_on();
+            int y = 0;
+            unsigned m = 0;
+            unsigned d = 0;
+            if (text.size() != 10 || text[4] != '-' || text[7] != '-' ||
+                std::sscanf(text.c_str(), "%4d-%2u-%2u", &y, &m, &d) != 3) {
+                return Status(grpc::StatusCode::INVALID_ARGUMENT,
+                              "acquired_on must be an ISO 8601 date, YYYY-MM-DD");
+            }
+            const std::chrono::year_month_day ymd{std::chrono::year{y}, std::chrono::month{m},
+                                                  std::chrono::day{d}};
+            if (!ymd.ok()) {
+                return Status(grpc::StatusCode::INVALID_ARGUMENT,
+                              "acquired_on is not a real calendar date");
+            }
+            in.acquired_on = ymd;
+        }
+
+        std::vector<dep::Feature> required{dep::Feature::Section179};
+        if (request->elect_bonus()) { required.push_back(dep::Feature::BonusDepreciation); }
+        if (request->kind() == sensen::finance::Section179ElectionRequest::PASSENGER_VEHICLE) {
+            required.push_back(dep::Feature::LuxuryAutoCap);
+        }
+        if (request->kind() == sensen::finance::Section179ElectionRequest::HEAVY_SUV) {
+            // ASKING FOR THE CAP BY NAME is what stops a rule set that models the GVWR exemption
+            // but not §179(b)(5)(A) from answering about a heavy SUV -- it would return a figure
+            // that is wrong by the whole difference between the cost and the SUV cap.
+            required.push_back(dep::Feature::GvwrExemption);
+            required.push_back(dep::Feature::SuvSection179Cap);
+        }
+        const auto* rules = dep::ruleSetFor(in.tax_year, required);
+        if (rules == nullptr) {
+            const auto& report = dep::loadDepreciationRules();
+            std::string detail;
+            for (const auto& r : report.refusals) {
+                if (!detail.empty()) { detail += "; "; }
+                detail += r;
+            }
+            return Status(grpc::StatusCode::FAILED_PRECONDITION,
+                          std::format("no installed depreciation rule set covers tax year {} with "
+                                      "the features this request needs{}{}",
+                                      in.tax_year, detail.empty() ? "" : "; refusals: ", detail));
+        }
+
+        const auto result = rules->evaluate(in);
+        if (!result.has_value()) {
+            // The plugin's refusals are deliberately specific -- an unsourced year, an
+            // unverified §168(k) branch, a missing acquisition date -- and each names what to
+            // supply, so the text travels to the caller instead of becoming "invalid argument".
+            return Status(grpc::StatusCode::INVALID_ARGUMENT, result.error());
+        }
+        response->set_section_179(result->section_179);
+        response->set_bonus(result->bonus);
+        response->set_macrs_first_year(result->macrs_first_year);
+        response->set_first_year_total(result->first_year_total);
+        response->set_remaining_basis(result->remaining_basis);
+        response->set_luxury_cap_applied(result->luxury_cap_applied.has_value());
+        response->set_luxury_cap(result->luxury_cap_applied.value_or(0.0));
+        response->set_suv_cap_applied(result->suv_cap_applied.has_value());
+        response->set_suv_cap(result->suv_cap_applied.value_or(0.0));
+        response->set_bonus_percent_applied(result->bonus_percent_applied);
+        response->set_rule_set(std::string{rules->name()});
+        for (const auto& n : result->notes) { response->add_notes(n); }
         return Status::OK;
     }
 

@@ -72,6 +72,15 @@ service Finance {
 
   // -- Depreciation ----------------------------------------------------------
   rpc ComputeDepreciation (DepreciationRequest) returns (DoubleResponse);
+  // The §179 / §168(k) election, answered by whichever discovered rule plugin covers the tax
+  // year. SEPARATE FROM ComputeDepreciation ON PURPOSE: that one is mechanical (SLN, SYD, DDB,
+  // MACRS) and returns a single double, while an election is a structured answer whose parts --
+  // which ceiling bound, at what percentage, under whose authority -- are the point. Folding
+  // them together would make the simple call carry a tax code it never needs.
+  rpc ComputeSection179Election (Section179ElectionRequest) returns (Section179ElectionResponse);
+  // FEATURE DISCOVERY OVER THE WIRE. A caller asks what this build can compute before asking it
+  // to compute anything, so a front end can hide a control rather than offer one that errors.
+  rpc GetDepreciationCapabilities (DepreciationCapabilitiesRequest) returns (DepreciationCapabilitiesResponse);
 
   // -- Fixed income ----------------------------------------------------------
   rpc AnalyzeBond (BondRequest) returns (BondResponse);
@@ -706,6 +715,69 @@ message DepreciationRequest {
   double factor = 6;            // DDB only, 2.0 = double-declining
   int32 recovery_period = 7;    // MACRS only
   int32 year = 8;               // MACRS only
+}
+
+// ----------------------------------------------------------------------------
+// Accelerated depreciation elections (IRC §179 and §168(k))
+// ----------------------------------------------------------------------------
+
+message Section179ElectionRequest {
+  // THE STATUTE DRAWS THREE VEHICLE LINES, NOT TWO. §280F reaches a passenger automobile; over
+  // 6,000 lb GVWR escapes it; §179(b)(5) then caps §179 on whatever escaped, unless the vehicle
+  // is outside the sport utility definition too (a cargo bed of at least six feet, seating for
+  // more than nine behind the driver, a fully enclosed driver compartment, or a rating over
+  // 14,000 lb). Collapsing the middle two is what makes a heavy SUV look fully expensable.
+  enum PropertyKind {
+    PASSENGER_VEHICLE = 0;    // §280F applies
+    HEAVY_SUV = 1;            // no §280F; §179(b)(5)(A) caps §179
+    EXEMPT_WORK_VEHICLE = 2;  // neither ceiling applies
+    OTHER_EQUIPMENT = 3;      // §179 property that is not a vehicle
+  }
+  int32 tax_year = 1;
+  double cost = 2;
+  PropertyKind kind = 3;
+  double business_use_fraction = 4;   // (0, 1]; under 0.5 §179 is unavailable on a vehicle
+  double total_placed_in_service = 5; // drives the §179(b)(2) investment phase-out
+  bool elect_section_179 = 6;
+  bool elect_bonus = 7;
+  // ISO 8601 `YYYY-MM-DD`, and REQUIRED whenever bonus is elected in a year whose §168(k)
+  // percentage depends on it. OBBBA § 70301(c)(1) keys the percentage to the acquisition date
+  // rather than the placed-in-service year, so 2025 has two branches -- 100% and 40% -- and an
+  // empty string here is refused rather than defaulted. The difference is 60% of the basis, which
+  // is not a choice a default should make. § 70301(c)(4) treats a written binding contract as the
+  // acquisition, so this is the earlier of the two dates.
+  string acquired_on = 8;
+}
+
+message Section179ElectionResponse {
+  double section_179 = 1;
+  double bonus = 2;
+  double macrs_first_year = 3;
+  // The three above, summed and then capped. §280F caps the first-year TOTAL rather than any one
+  // component, so this is NOT always section_179 + bonus + macrs_first_year.
+  double first_year_total = 4;
+  double remaining_basis = 5;
+  bool luxury_cap_applied = 6;
+  double luxury_cap = 7;          // meaningful only when luxury_cap_applied
+  bool suv_cap_applied = 8;
+  double suv_cap = 9;             // meaningful only when suv_cap_applied
+  double bonus_percent_applied = 10;
+  // The audit trail: which ceiling bound, which supersessions were applied, and the authority
+  // behind each figure. A number that disagrees with the revenue procedure a reader finds first
+  // has to say why on the spot.
+  repeated string notes = 11;
+  string rule_set = 12;
+}
+
+message DepreciationCapabilitiesRequest {}
+
+message DepreciationCapabilitiesResponse {
+  repeated string features = 1;        // e.g. "section_179", "suv_section_179_cap"
+  repeated int32 supported_years = 2;  // only years with a VERIFIED, resolvable row
+  repeated string rule_sets = 3;
+  // Why a plugin on disk was not loaded. Surfaced rather than logged because "no rules
+  // installed" and "a rule plugin was refused" call for completely different responses.
+  repeated string refusals = 4;
 }
 
 // ============================================================================

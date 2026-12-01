@@ -131,3 +131,4 @@ heading. Find one with grep -n '^## ' docs/ENGINEERING_NOTES.md and read it by l
 - The assistants are doing EXTRACTION while served by an architecture that GENERATES
 - The compile cache earns its place; the DI port split does not, here
 - Brotli CVE-2026-111497: three surfaces, and only one of them apt can fix
+- §179 and bonus depreciation: a discovered DI plugin, and why a figure is a LIST of authorities

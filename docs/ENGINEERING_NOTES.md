@@ -8458,3 +8458,186 @@ separate change.
 
 This box needs nothing: Fedora 43 ships brotli 1.2.1, which is fixed. The frontend has no brotli
 dependency (zero matches in package.json and package-lock.json).
+
+## §179 and bonus depreciation: a discovered DI plugin, and why a figure is a LIST of authorities
+
+The engine answers `ComputeSection179Election` without containing a single statutory constant. The
+rules arrive at run time from a shared object under `lib/sensen/depreciation`, discovered by its
+manifest; `backend/src/modules/depreciation_rule_port.cppm` is the only thing
+`calculator_engine` links, and `backend/src/depreciation_plugins/section179_us_federal` is the only
+thing that knows what the figures are. Adding a tax year is a manifest edit and a restart.
+
+The shape is deliberately `SensenLogicPlugin.cmake`'s: the same `lib/sensen/<family>` layout, the
+same ABI/build-id/register handshake, the same manifest beside the library, the same glob so a new
+jurisdiction edits no existing build file. One plugin mechanism in a process means one set of ways
+to fail.
+
+### Feature discovery is a mechanism, not a label
+
+`availableFeatures()` answers "what can this build compute" without computing anything, and
+`GetDepreciationCapabilities` puts that on the wire so a front end can hide a control instead of
+offering one that errors. The loader **refuses a plugin whose manifest and code disagree** about
+its features: a manifest that over-claims is worse than no manifest, because a feature advertised
+and unimplemented stops the caller asking.
+
+`ruleSetFor` takes the tax year AND the features the caller needs, which is what makes the §179(b)(5)
+cap safe to add. A heavy SUV request names `suv_section_179_cap`, so a rule set that models the GVWR
+exemption and not the cap cannot answer it — and the difference between those two rule sets on a
+$90,000 vehicle is $58,700 of §179 that is not allowable.
+
+### A FIGURE IS A LIST OF DATED AUTHORITIES, because tax figures are superseded and not corrected
+
+This is the part that was nearly got wrong, and the near-miss is the argument.
+
+Rev. Proc. 2024-40 § 4.25 is the obvious source for the 2025 §179 ceiling, and it says
+**$1,250,000**. The One Big Beautiful Bill Act then overrode it to **$2,500,000** for that same tax
+year, four months into it. A table of bare numbers, sourced from the document a careful person
+would reach for first, would have shipped a figure wrong by $1,250,000 **with a correct citation
+attached** — the worst available failure, because the citation defeats the review that would
+otherwise catch it.
+
+So each figure in the manifest is an array of citations and **supersession is explicit**: a citation
+carrying `superseded_by` is out of the running, and of those remaining there must be **exactly
+one**. Zero means a supersession was recorded without its replacement; more than one means two live
+authorities disagree and nothing in the data says which governs. Both refuse the year whole.
+
+Resolution never compares dates. A revenue procedure's own publication date is not reliably printed
+in it, so an ordering rule on a field that cannot always be filled would fail quietly — which is the
+failure mode this whole arrangement exists to remove. The superseded citation **stays in the file**
+rather than being deleted, because deleting it loses the reason the live figure disagrees with the
+revenue procedure the next reader will find first.
+
+### The bonus percentage turns on the ACQUISITION date, not the tax year
+
+OBBBA § 70301(c)(1) applies the permanent 100% allowance to property *acquired after January 19,
+2025*; property acquired on or before that date stays under former § 168(k)(6), which was 40% for
+2025. § 70301(c)(4) fixes the acquisition date at any earlier written binding contract. So two
+identical trucks placed in service the same week carry different percentages, and a single
+bonus percentage per year cannot express it.
+
+Each year therefore holds a *schedule*, and `ElectionInput::acquired_on` is `std::optional`. When a
+year offers more than one branch and no date was supplied, the plugin **refuses**. The difference
+between 100% and 40% of a $60,000 basis is $36,000, and that is not a choice a default should make
+silently. Where a year has one branch there is nothing to choose between, and an undated request is
+served — the positive control that keeps the refusal from being "undated requests always fail".
+
+One deliberate over-refusal, recorded because it is a trade-off and not an oversight: the branch is
+resolved BEFORE any arithmetic, so electing bonus against an unverified branch refuses even when
+§179 would have absorbed the whole basis and the percentage could not have changed the answer. The
+lazier rule — refuse only when basis actually remains — is more permissive and strictly harder to
+reason about, because whether the request is answerable then depends on the other numbers: a §179
+phase-out reduces the ceiling, basis remains after all, and the rate matters again. "Electing bonus
+requires a verified rate" is a sentence that stays true; "requires one unless §179 happens to cover
+everything" is a sentence that needs the whole calculation to evaluate.
+
+`verified` gates at two levels for the same reason. The 2026 legacy branch is 20% by arithmetic from
+Notice 2026-11's "phased down by 20 percentage points annually", but no document read for this work
+*prints* 20% for 2026 — so that one branch is `verified: false` and refuses by name, while the same
+year answers the universal case. A year-level gate could not express that.
+
+### Three vehicle lines, not two
+
+§280F reaches a passenger automobile. Over 6,000 lb GVWR escapes it. **§179(b)(5) then caps §179 on
+whatever escaped**, because § 179(b)(5)(B)(i)(II) defines a sport utility vehicle as one *not
+subject to §280F* and rated at not more than 14,000 lb — the vehicles the GVWR exemption rescues are
+exactly the ones the cap binds. A vehicle outside the SUV definition as well (a cargo bed of at
+least six feet, seating for more than nine behind the driver, a fully enclosed driver compartment,
+or a rating above the ceiling) escapes both.
+
+`PropertyKind` originally had one `HeavyVehicle`, which collapsed the middle two and let a $90,000
+SUV expense in full. It is now `PassengerVehicle`, `HeavySuv`, `ExemptWorkVehicle`,
+`OtherEquipment`. The capped balance is **not lost** — it flows to §168(k) and then MACRS — so in a
+100%-bonus year the first-year *total* is unchanged while the composition is completely different.
+A calculator without the branch reports the right total for the wrong reason, and the wrong total
+the moment bonus is below 100%.
+
+That change plus `acquired_on` altered `ElectionInput`'s layout and `PropertyKind`'s meaning, so
+`kDepreciationRulePortAbi` moved to **2**. A plugin built against ABI 1 would read a field that no
+longer means what it did; the handshake refuses it, and a test arm proves it refuses.
+
+### The gates
+
+- `ctest` **DepreciationRulePortTest** — 111 checks. The arithmetic and the ordering against
+  synthetic figures; every refusal arm in its own process, because the registry is load-once and a
+  second fixture in one process would be answered from the first one's cache.
+- One of those arms, `--default-search`, is the only thing that exercises what production does.
+  Every other fixture sets `OFC_DEPRECIATION_PLUGINS_DIR`, and an override **replaces** the layout
+  rather than extending it, so the install-layout arithmetic in `searchPath()` was covered by
+  nothing — while the container sets no such variable. It is also the arm that would have caught
+  the port library being built somewhere the image does not ship, which is the defect recorded
+  below.
+- `ctest` **FinanceServiceValidationTest** § 32 — 25 checks over a real loopback channel. The proto
+  carrying the enum to the right branch, the ISO 8601 refusals, and non-finite doubles not slipping
+  past the positivity guards.
+- `ctest` **DepreciationAuthorityGate** — `tools/check_depreciation_authorities.py`, structure only:
+  exactly one live citation per figure, every authority carrying a URL, every bonus branch a real
+  calendar date, every unverified branch explaining itself.
+- `ctest` **DepreciationAuthorityGateControl** — `tools/test_check_depreciation_authorities.py`, 14
+  checks. It mutates the real manifest thirteen ways and requires the gate to fail each one, and
+  requires the unmutated manifest to pass. "Exactly one live citation" is precisely the invariant a
+  refactor can relax without anyone noticing, because relaxing it makes every existing manifest
+  pass.
+- `python3 tools/check_depreciation_authorities.py --online` — **not** a ctest, on purpose. It
+  re-fetches every cited IRS document and requires each live figure, and each fragment of its
+  recorded quote, to still appear in it. A test that fails when irs.gov is slow teaches people to
+  ignore it. Run it when touching the table; it was last run clean on 2026-11-30, 16 figures
+  against 10 authorities.
+- `python3 tools/check_depreciation_authorities.py --discover` walks the `rp-YY-NN` series forward
+  from the newest cited procedure and reports anything mentioning passenger automobiles or
+  § 179(b). A hit is a prompt to add a citation and a supersession, never a failure.
+
+It paid for itself on its first run, 2026-11-30, which is the argument for having it rather than a
+reminder to go and look. It surfaced **Rev. Proc. 2026-35**, whose § 4.26 carries the 2027 § 179
+figures: a $2,640,000 ceiling, a $4,230,000 phase-out threshold and a $33,100 sport utility cap.
+Two things about that find are the whole point of the arrangement:
+
+1. It does **not** supersede anything. It opens a new year, which is a different edit from a
+   supersession and needs a different response. A mechanism that only knew how to say "your figure
+   changed" would have mis-described it.
+2. 2027 cannot be *completed*. Its § 280F first-year pair arrives in a separate revenue procedure
+   each spring — Rev. Proc. 2026-15 did that job for 2026 — and no `rp-27-NN` exists yet. So 2027
+   is in the manifest with its three sourced § 179 figures and `verified: false`, which means the
+   plugin serves nobody for 2027 while the work already done is recorded rather than lost. The
+   copy of Rev. Proc. 2026-35 read that day also carries an **unfilled release date** (its own text
+   says "as in effect on [Release Date, 2026]"), recorded as a `caveat` on the authority: an
+   advance copy is a reason to hold a row inert, not to skip reading it.
+
+A row that is inert therefore has to say WHAT IT IS WAITING FOR. `unverified_reason` is surfaced
+verbatim in the plugin's refusal, so asking for 2027 answers with the § 280F pair being unpublished
+rather than with "not verified" — which would send a reader looking for a row that is sitting right
+there. The gate requires the reason, and the control proves the gate requires it. The `--online`
+arm checks inert rows too: a figure recorded for a year nobody serves yet is the one most likely to
+be promoted later by someone assuming it was checked when it was written down.
+
+### The deploy would have failed at exec, and reading the Dockerfile is what found it
+
+`backend/Dockerfile`'s runtime stage copies exactly three things out of the build tree:
+`calculator_engine`, `smoke_client`, and the whole of its `build/lib` directory. `libdepreciation_rule_port.so` was being
+built into the build **root**, and the engine carries it as a `DT_NEEDED` — so the container would
+have died with `cannot open shared object file` before binding port 8080 and before emitting any log
+line that mentions depreciation. Railway's healthcheck would have timed out at 300 s and the deploy
+failed with the previous deployment still serving: not an outage, but a five-minute wait and a
+diagnosis pointing nowhere near the cause.
+
+The fix needs no Dockerfile change. The port builds into `build/lib` beside `libfastjson.so` and
+`libsgee_capi.so`, which already ride that `COPY`, and `CMAKE_BUILD_RPATH_USE_ORIGIN` already puts
+`$ORIGIN/lib` on the engine's rpath (cpp_details.txt rule 54). It also *improves* discovery:
+`searchPath()` resolves `<module_dir>/../lib/sensen/<family>` from the directory of the port
+library, so from `/app/lib` that is `/app/lib/sensen/depreciation` — exactly where the same `COPY`
+puts the plugin, and in the build tree it is `<build>/lib/sensen/depreciation`, where the plugin
+already was.
+
+THE GENERAL RULE: **a new shared library is a new deploy artifact, and the image ships
+directories rather than targets.** A link edge added in CMake is invisible to a Dockerfile that
+names paths, and the failure surfaces as a container that will not start rather than as a missing
+feature. The `--default-search` arm above is the cheap standing check, because it fails whenever the
+port stops being one directory above `lib/sensen/<family>`.
+
+### What is NOT modelled, stated because a number shaped like a tax calculation invites being used as one
+
+The §179 business-income limitation and its carry-forward; state conformity, which for §168(k) is a
+patchwork and for §179 has lower ceilings in several states; the mid-quarter convention; §280F
+recapture when business use later falls below half; the § 168(k)(10) election to take 40% (60% for
+longer-production property) instead of 100% in the first taxable year ending after January 19, 2025;
+and the half-year convention on the MACRS remainder, reported at the 20% five-year rate rather than
+re-derived.

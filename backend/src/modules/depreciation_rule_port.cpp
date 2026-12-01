@@ -333,6 +333,7 @@ auto to_string(Feature f) noexcept -> std::string_view {
         case Feature::BonusDepreciation: return "bonus_depreciation";
         case Feature::LuxuryAutoCap: return "luxury_auto_cap";
         case Feature::GvwrExemption: return "gvwr_exemption";
+        case Feature::SuvSection179Cap: return "suv_section_179_cap";
     }
     return "unknown";
 }
@@ -342,6 +343,7 @@ auto parseFeature(std::string_view name) noexcept -> std::optional<Feature> {
     if (name == "bonus_depreciation") { return Feature::BonusDepreciation; }
     if (name == "luxury_auto_cap") { return Feature::LuxuryAutoCap; }
     if (name == "gvwr_exemption") { return Feature::GvwrExemption; }
+    if (name == "suv_section_179_cap") { return Feature::SuvSection179Cap; }
     return std::nullopt;
 }
 
@@ -390,7 +392,9 @@ auto hasFeature(Feature f) -> bool {
 }
 
 auto ruleSetFor(int tax_year, std::span<const Feature> required) -> const RuleSet* {
-    loadDepreciationRules();
+    // Called for the side effect of a once-only load; the report it returns is
+    // read through `loadDepreciationRules()` by callers that want it.
+    static_cast<void>(loadDepreciationRules());
     auto& reg = registry();
     const std::scoped_lock lock{reg.mu};
     const RuleSet* best = nullptr;
