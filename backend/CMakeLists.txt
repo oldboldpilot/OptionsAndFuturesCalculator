@@ -1248,6 +1248,41 @@ add_executable(test_pmi_policy tests/test_pmi_policy.cpp)
 target_link_libraries(test_pmi_policy PRIVATE sensen_slim fastjson logger)
 add_test(NAME PmiPolicyTest COMMAND test_pmi_policy)
 
+# ---------------------------------------------------------------------------
+# DEPRECIATION RULE PORT -- the DI seam for §179 / §168(k) elections
+# ---------------------------------------------------------------------------
+# A SHARED library on purpose, and that is the whole mechanism rather than a
+# packaging preference: the engine links it and every rule plugin links it, so
+# `RuleSet`'s vtable and the ABI constants must have ONE definition in the
+# process. Two static copies would give the host and the plugin different
+# `typeid`s for the same class and the handshake would pass while the dynamic
+# cast across the boundary failed -- a crash whose stack names neither cause.
+add_library(depreciation_rule_port SHARED src/modules/depreciation_rule_port.cpp)
+target_sources(depreciation_rule_port PUBLIC FILE_SET CXX_MODULES FILES
+    src/modules/depreciation_rule_port.cppm)
+target_link_libraries(depreciation_rule_port PUBLIC std_module PRIVATE sensen_slim fastjson)
+set_target_properties(depreciation_rule_port PROPERTIES
+    CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF
+    POSITION_INDEPENDENT_CODE ON)
+if(UNIX AND NOT APPLE)
+    # The plugins sit two directories below the port, at lib/sensen/depreciation.
+    set_property(TARGET depreciation_rule_port APPEND PROPERTY BUILD_RPATH "$ORIGIN")
+endif()
+
+# The rule plugins themselves, globbed: adding a jurisdiction edits no existing
+# build file. See src/depreciation_plugins/CMakeLists.txt.
+add_subdirectory(src/depreciation_plugins)
+
+# test_depreciation_rule_port: the seam, not the tax. It drives the loader
+# against FIXTURE manifests so the arithmetic is exercised with synthetic,
+# clearly-fake figures -- the shipped manifest is deliberately unverified and
+# therefore serves no year, and a test that depended on real statutory numbers
+# would fail every time Congress moved one.
+add_executable(test_depreciation_rule_port tests/test_depreciation_rule_port.cpp)
+target_link_libraries(test_depreciation_rule_port PRIVATE depreciation_rule_port fastjson logger)
+add_dependencies(test_depreciation_rule_port ofc_dep_section179_us_federal)
+add_test(NAME DepreciationRulePortTest COMMAND test_depreciation_rule_port)
+
 # tax_deduction: what the mortgage interest deduction is WORTH, per tax year.
 # It imports only std -- the statutory limits are arithmetic over a table, not
 # finance -- so it links no sensen module and carries no libpq.
