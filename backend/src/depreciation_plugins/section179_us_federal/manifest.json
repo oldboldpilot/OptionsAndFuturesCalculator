@@ -1,0 +1,58 @@
+{
+  "plugin": "section179_us_federal",
+  "version": "1",
+  "abi": 1,
+  "library": "section179_us_federal.so",
+  "features": [
+    "section_179",
+    "bonus_depreciation",
+    "luxury_auto_cap",
+    "gvwr_exemption"
+  ],
+  "_note": [
+    "EVERY FIGURE BELOW IS STATUTORY AND MOVES ANNUALLY, so the table lives here",
+    "rather than in the plugin's C++: adding a year is a SOURCING decision and a",
+    "constant in a .cpp cannot carry the citation that makes it checkable. This is",
+    "the standard tax_deduction.cppm already holds for the mortgage interest",
+    "tables, where an unknown year is refused rather than extrapolated.",
+    "",
+    "`verified` IS A GATE, NOT A COMMENT. The plugin refuses any year whose",
+    "`verified` is not true, so an unconfirmed figure cannot reach a caller. Set",
+    "it only after checking every number in that row against the cited source,",
+    "and put the retrieval date in `source`. The rows below are UNVERIFIED and",
+    "therefore inert: the engine reports section_179 as installed and the rule",
+    "set as covering no years, which is a true statement about this build.",
+    "",
+    "WHAT STILL NEEDS SOURCING for each row: the §179 dollar ceiling and the",
+    "investment phase-out threshold (IRC 179(b)(1)-(2), set by revenue",
+    "procedure); the §168(k) bonus percentage for property ACQUIRED in that year,",
+    "which the One Big Beautiful Bill Act changed mid-2025 so acquisition date",
+    "matters and not just placed-in-service year; and the §280F first-year",
+    "passenger-automobile ceilings, which are published as a pair -- with and",
+    "without bonus -- and differ for trucks and vans in some years."
+  ],
+  "years": [
+    {
+      "year": 2025,
+      "verified": false,
+      "section_179_limit": 0,
+      "phase_out_threshold": 0,
+      "bonus_percent": 0,
+      "luxury_first_year_without_bonus": 0,
+      "luxury_first_year_with_bonus": 0,
+      "source": "UNSOURCED -- IRC 179(b), 168(k), 280F(a); fill from the IRS revenue procedure for tax year 2025 and record the retrieval date"
+    },
+    {
+      "year": 2026,
+      "verified": false,
+      "section_179_limit": 0,
+      "phase_out_threshold": 0,
+      "bonus_percent": 0,
+      "luxury_first_year_without_bonus": 0,
+      "luxury_first_year_with_bonus": 0,
+      "source": "UNSOURCED -- IRC 179(b), 168(k), 280F(a); fill from the IRS revenue procedure for tax year 2026 and record the retrieval date"
+    }
+  ],
+  "gvwr_threshold_pounds": 6000,
+  "listed_property_business_use_floor": 0.5
+}
