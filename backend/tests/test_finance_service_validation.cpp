@@ -4252,6 +4252,159 @@ auto main() -> int {
         }
     }
 
+    // 32. THE DEPRECIATION DI SEAM, REACHED OVER THE WIRE.
+    //
+    // The port's own test proves the arithmetic and the gating in-process. What it cannot prove
+    // is that the proto carries them: an enum mapped to the wrong `PropertyKind` would compute a
+    // perfectly correct answer to a different question, and an `acquired_on` the handler parses
+    // leniently would pick a §168(k) branch the caller never asked for. Both are only visible
+    // from the far side of a real channel.
+    {
+        section("32. ComputeSection179Election / GetDepreciationCapabilities (the depreciation DI seam)");
+        // Point discovery at the plugin THIS build produced, before the first call triggers the
+        // load-once. Without this the test would pass or fail on whatever the machine has
+        // installed under the default search path.
+        const auto plugin_dir = std::filesystem::current_path() / "lib" / "sensen" / "depreciation";
+        ::setenv("OFC_DEPRECIATION_PLUGINS_DIR", plugin_dir.string().c_str(), 1);
+        const bool plugin_present =
+            std::filesystem::exists(plugin_dir / "section179_us_federal.so");
+
+        sensen::finance::DepreciationCapabilitiesRequest creq;
+        sensen::finance::DepreciationCapabilitiesResponse cresp;
+        auto cc = make_context();
+        const auto cst = stub.GetDepreciationCapabilities(cc.get(), creq, &cresp);
+        check(cst.ok(), "32a. GetDepreciationCapabilities answers");
+        for (const auto& r : cresp.refusals()) { std::printf("    refusal: %s\n", r.c_str()); }
+        check(cresp.refusals_size() == 0, "32b. with no plugin refused");
+
+        if (!plugin_present) {
+            std::printf("    (plugin not built in this directory; skipping the election arms)\n");
+        } else {
+            check(cresp.features_size() == 5, "32c. five features are discovered over the wire");
+            bool has_suv_cap = false;
+            for (const auto& f : cresp.features()) {
+                if (f == "suv_section_179_cap") { has_suv_cap = true; }
+            }
+            check(has_suv_cap, "32d. including suv_section_179_cap, by its manifest name");
+            bool y2025 = false;
+            bool y2026 = false;
+            for (const auto y : cresp.supported_years()) {
+                if (y == 2025) { y2025 = true; }
+                if (y == 2026) { y2026 = true; }
+            }
+            check(y2025 && y2026, "32e. and 2025 and 2026 are reported as served");
+
+            using Req = sensen::finance::Section179ElectionRequest;
+            const auto base = [](int year, double cost, Req::PropertyKind kind) {
+                Req r;
+                r.set_tax_year(year);
+                r.set_cost(cost);
+                r.set_kind(kind);
+                r.set_business_use_fraction(1.0);
+                r.set_total_placed_in_service(cost);
+                r.set_elect_section_179(true);
+                r.set_elect_bonus(true);
+                return r;
+            };
+
+            // A 2025 passenger car, §179 declined so the bonus is actually taken: §280F Table 1
+            // caps the first year at 20,200 (Rev. Proc. 2025-16).
+            {
+                Req req = base(2025, 70'000.0, Req::PASSENGER_VEHICLE);
+                req.set_elect_section_179(false);
+                req.set_acquired_on("2025-06-01");
+                sensen::finance::Section179ElectionResponse resp;
+                auto ctx = make_context();
+                const auto st = stub.ComputeSection179Election(ctx.get(), req, &resp);
+                check(st.ok(), "32f. a 2025 passenger-car election answers");
+                check(st.ok() && resp.luxury_cap_applied() &&
+                          std::fabs(resp.first_year_total() - 20'200.0) < 0.01,
+                      "32g. ...capped at 20,200 by §280F, through the proto");
+                check(st.ok() && std::fabs(resp.bonus_percent_applied() - 100.0) < 0.01,
+                      "32h. ...at the 100% §168(k) rate for a post-19-Jan-2025 acquisition");
+                check(st.ok() && resp.rule_set() == "section179_us_federal",
+                      "32i. ...naming the rule set that answered");
+                check(st.ok() && resp.notes_size() > 0,
+                      "32j. ...and carrying its audit notes to the caller");
+            }
+
+            // THE ENUM IS CARRIED CORRECTLY: a heavy SUV must come back with the §179(b)(5) cap
+            // applied and §280F NOT applied. Mapping HEAVY_SUV to PassengerVehicle would return
+            // 20,200 here and look entirely plausible.
+            {
+                Req req = base(2025, 90'000.0, Req::HEAVY_SUV);
+                req.set_acquired_on("2025-06-01");
+                sensen::finance::Section179ElectionResponse resp;
+                auto ctx = make_context();
+                const auto st = stub.ComputeSection179Election(ctx.get(), req, &resp);
+                check(st.ok(), "32k. a 2025 heavy-SUV election answers");
+                check(st.ok() && resp.suv_cap_applied() &&
+                          std::fabs(resp.suv_cap() - 31'300.0) < 0.01,
+                      "32l. ...with §179(b)(5)(A) capping §179 at 31,300");
+                check(st.ok() && !resp.luxury_cap_applied(),
+                      "32m. ...and §280F NOT applied: the enum reached the right branch");
+                check(st.ok() && std::fabs(resp.bonus() - 58'700.0) < 0.01,
+                      "32n. ...the capped balance flowing to §168(k), not being lost");
+            }
+
+            // AN ABSENT ACQUISITION DATE IS REFUSED, NOT DEFAULTED. 2025 has two §168(k)
+            // branches and the gap is 60% of the basis.
+            {
+                Req req = base(2025, 100'000.0, Req::OTHER_EQUIPMENT);
+                req.set_elect_section_179(false);
+                sensen::finance::Section179ElectionResponse resp;
+                auto ctx = make_context();
+                const auto st = stub.ComputeSection179Election(ctx.get(), req, &resp);
+                check(is_invalid_argument(st),
+                      "32o. a bonus election with no acquired_on is REFUSED");
+                check(!st.ok() && st.error_message().find("acquisition date") != std::string::npos,
+                      "32p. ...and the refusal names the acquisition date");
+            }
+
+            // A MALFORMED DATE IS REFUSED RATHER THAN COERCED.
+            for (const auto& bad : {std::string{"06/01/2025"}, std::string{"2025-6-1"},
+                                    std::string{"2025-02-30"}, std::string{"not-a-date"}}) {
+                Req req = base(2025, 100'000.0, Req::OTHER_EQUIPMENT);
+                req.set_elect_section_179(false);
+                req.set_acquired_on(bad);
+                sensen::finance::Section179ElectionResponse resp;
+                auto ctx = make_context();
+                check(is_invalid_argument(stub.ComputeSection179Election(ctx.get(), req, &resp)),
+                      "32q. acquired_on \"" + bad + "\" is refused as not an ISO 8601 date");
+            }
+
+            // A YEAR NOBODY SOURCED IS A PRECONDITION FAILURE, NOT A WRONG NUMBER.
+            {
+                Req req = base(2024, 50'000.0, Req::OTHER_EQUIPMENT);
+                req.set_acquired_on("2024-03-01");
+                sensen::finance::Section179ElectionResponse resp;
+                auto ctx = make_context();
+                const auto st = stub.ComputeSection179Election(ctx.get(), req, &resp);
+                check(!st.ok() && st.error_code() == grpc::StatusCode::FAILED_PRECONDITION,
+                      "32r. an unsourced tax year fails the precondition rather than guessing");
+            }
+
+            // NaN DOES NOT BYPASS THE POSITIVITY GUARDS -- the class this file exists for.
+            for (const auto& [field, value] : std::initializer_list<std::pair<const char*, double>>{
+                     {"cost", kNaN}, {"cost", kInf}, {"business_use_fraction", kNaN},
+                     {"total_placed_in_service", kInf}}) {
+                Req req = base(2025, 50'000.0, Req::OTHER_EQUIPMENT);
+                req.set_acquired_on("2025-06-01");
+                if (std::string_view{field} == "cost") { req.set_cost(value); }
+                if (std::string_view{field} == "business_use_fraction") {
+                    req.set_business_use_fraction(value);
+                }
+                if (std::string_view{field} == "total_placed_in_service") {
+                    req.set_total_placed_in_service(value);
+                }
+                sensen::finance::Section179ElectionResponse resp;
+                auto ctx = make_context();
+                check(is_invalid_argument(stub.ComputeSection179Election(ctx.get(), req, &resp)),
+                      std::string{"32s. a non-finite "} + field + " is refused");
+            }
+        }
+    }
+
     // -----------------------------------------------------------------
     std::printf("\n%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

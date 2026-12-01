@@ -1,58 +1,282 @@
 {
   "plugin": "section179_us_federal",
-  "version": "1",
-  "abi": 1,
+  "version": "2",
+  "schema": 2,
+  "abi": 2,
   "library": "section179_us_federal.so",
   "features": [
     "section_179",
     "bonus_depreciation",
     "luxury_auto_cap",
-    "gvwr_exemption"
+    "gvwr_exemption",
+    "suv_section_179_cap"
   ],
-  "_note": [
-    "EVERY FIGURE BELOW IS STATUTORY AND MOVES ANNUALLY, so the table lives here",
-    "rather than in the plugin's C++: adding a year is a SOURCING decision and a",
-    "constant in a .cpp cannot carry the citation that makes it checkable. This is",
-    "the standard tax_deduction.cppm already holds for the mortgage interest",
-    "tables, where an unknown year is refused rather than extrapolated.",
+  "_schema_note": [
+    "A FIGURE IS A LIST OF DATED AUTHORITIES, NOT A NUMBER, because tax figures are",
+    "superseded rather than corrected and the superseded value stays true of its own",
+    "document forever. This file learned that the hard way: Rev. Proc. 2024-40 § 4.25",
+    "published the 2025 § 179 ceiling as $1,250,000, and the One Big Beautiful Bill Act",
+    "then overrode it to $2,500,000 for the same tax year, four months into it. A table",
+    "of bare numbers sourced from the obvious document would have shipped the stale one",
+    "and been wrong by $1,250,000 with a correct-looking citation attached.",
     "",
-    "`verified` IS A GATE, NOT A COMMENT. The plugin refuses any year whose",
-    "`verified` is not true, so an unconfirmed figure cannot reach a caller. Set",
-    "it only after checking every number in that row against the cited source,",
-    "and put the retrieval date in `source`. The rows below are UNVERIFIED and",
-    "therefore inert: the engine reports section_179 as installed and the rule",
-    "set as covering no years, which is a true statement about this build.",
+    "RESOLUTION IS BY EXPLICIT SUPERSESSION, NOT BY DATE. A citation carrying",
+    "`superseded_by` is out of the running; of those remaining there must be EXACTLY ONE",
+    "per figure or the row is refused as ambiguous. Dates are not load-bearing because a",
+    "revenue procedure's own publication date is not reliably printed in it, and an",
+    "ordering rule that depends on a field we cannot always fill would fail quietly.",
+    "Adding a supersession is therefore two edits in one place: `superseded_by` on the",
+    "old citation, naming an authority id, and the new citation beside it.",
     "",
-    "WHAT STILL NEEDS SOURCING for each row: the §179 dollar ceiling and the",
-    "investment phase-out threshold (IRC 179(b)(1)-(2), set by revenue",
-    "procedure); the §168(k) bonus percentage for property ACQUIRED in that year,",
-    "which the One Big Beautiful Bill Act changed mid-2025 so acquisition date",
-    "matters and not just placed-in-service year; and the §280F first-year",
-    "passenger-automobile ceilings, which are published as a pair -- with and",
-    "without bonus -- and differ for trucks and vans in some years."
+    "`verified` IS A GATE AT TWO LEVELS. A year row that is not verified is refused",
+    "whole; a single bonus branch that is not verified refuses only the acquisition",
+    "dates that reach it. `tools/check_depreciation_authorities.py` is the control: it",
+    "re-reads every cited document and fails when a figure no longer appears in it."
   ],
+  "authorities": {
+    "rp-2024-40": {
+      "name": "Rev. Proc. 2024-40, § 4.25",
+      "url": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
+      "published": "2024-10-22",
+      "retrieved": "2026-11-30",
+      "covers": "inflation-adjusted figures for taxable years beginning in 2025"
+    },
+    "rp-2025-16": {
+      "name": "Rev. Proc. 2025-16, Tables 1 and 2",
+      "url": "https://www.irs.gov/pub/irs-drop/rp-25-16.pdf",
+      "retrieved": "2026-11-30",
+      "covers": "§ 280F limits for passenger automobiles placed in service in calendar year 2025"
+    },
+    "rp-2025-32": {
+      "name": "Rev. Proc. 2025-32, § 4.24",
+      "url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+      "published": "2025-10-09",
+      "retrieved": "2026-11-30",
+      "covers": "inflation-adjusted figures for taxable years beginning in 2026"
+    },
+    "rp-2026-15": {
+      "name": "Rev. Proc. 2026-15, Tables 1 and 2",
+      "url": "https://www.irs.gov/pub/irs-drop/rp-26-15.pdf",
+      "retrieved": "2026-11-30",
+      "covers": "§ 280F limits for passenger automobiles placed in service in calendar year 2026"
+    },
+    "notice-2026-11": {
+      "name": "IRS Notice 2026-11",
+      "url": "https://www.irs.gov/pub/irs-drop/n-26-11.pdf",
+      "retrieved": "2026-11-30",
+      "covers": "interim guidance on the § 168(k) additional first year depreciation deduction after OBBBA; the LATEST IRS guidance on the bonus percentage and its acquisition-date cutoff"
+    },
+    "obbba-70301": {
+      "name": "Pub. L. 119-21 (OBBBA) § 70301, amending IRC § 168(k)",
+      "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ21/pdf/PLAW-119publ21.pdf",
+      "published": "2025-07-04",
+      "retrieved": "2026-11-30",
+      "covers": "permanent 100% bonus for property acquired after January 19, 2025 (§ 70301(c)(1)); acquisition date fixed at any written binding contract (§ 70301(c)(4))"
+    },
+    "obbba-70306": {
+      "name": "Pub. L. 119-21 (OBBBA) § 70306, amending IRC § 179(b)",
+      "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ21/pdf/PLAW-119publ21.pdf",
+      "published": "2025-07-04",
+      "retrieved": "2026-11-30",
+      "covers": "§ 179(b)(1) raised to $2,500,000 and § 179(b)(2) to $4,000,000, for taxable years beginning after 2024"
+    },
+    "usc-179b": {
+      "name": "26 U.S.C. § 179(b), current text",
+      "url": "https://www.law.cornell.edu/uscode/text/26/179",
+      "retrieved": "2026-11-30",
+      "covers": "the operative dollar limitation, reduction, and § 179(b)(5) sport utility vehicle cap as amended"
+    },
+    "usc-168k": {
+      "name": "26 U.S.C. § 168(k), current text",
+      "url": "https://www.law.cornell.edu/uscode/text/26/168",
+      "retrieved": "2026-11-30",
+      "covers": "§ 168(k)(1)(A) at 100 percent; former § 168(k)(6) struck by OBBBA § 70301(b)(1)(B)"
+    },
+    "rp-2026-35": {
+      "name": "Rev. Proc. 2026-35, § 4.26",
+      "url": "https://www.irs.gov/pub/irs-drop/rp-26-35.pdf",
+      "retrieved": "2026-11-30",
+      "covers": "inflation-adjusted figures for taxable years beginning in 2027",
+      "caveat": "The copy read on 2026-11-30 carries an UNFILLED release date -- its own text reads 'as in effect on [Release Date, 2026]' -- so it is an advance copy. The 2027 row it feeds is therefore `verified: false` and serves no caller; confirm against the released version before verifying it."
+    }
+  },
   "years": [
     {
       "year": 2025,
-      "verified": false,
-      "section_179_limit": 0,
-      "phase_out_threshold": 0,
-      "bonus_percent": 0,
-      "luxury_first_year_without_bonus": 0,
-      "luxury_first_year_with_bonus": 0,
-      "source": "UNSOURCED -- IRC 179(b), 168(k), 280F(a); fill from the IRS revenue procedure for tax year 2025 and record the retrieval date"
+      "verified": true,
+      "figures": {
+        "section_179_limit": [
+          {
+            "value": 1250000,
+            "authority": "rp-2024-40",
+            "quote": "the aggregate cost of any § 179 property that a taxpayer elects to treat as an expense cannot exceed $1,250,000",
+            "superseded_by": "obbba-70306"
+          },
+          {
+            "value": 2500000,
+            "authority": "usc-179b",
+            "enacted_by": "obbba-70306",
+            "quote": "The aggregate cost which may be taken into account under subsection (a) for any taxable year shall not exceed $2,500,000."
+          }
+        ],
+        "phase_out_threshold": [
+          {
+            "value": 3130000,
+            "authority": "rp-2024-40",
+            "quote": "reduced (but not below zero) by the amount by which the cost of § 179 property placed in service during the 2025 taxable year exceeds $3,130,000",
+            "superseded_by": "obbba-70306"
+          },
+          {
+            "value": 4000000,
+            "authority": "usc-179b",
+            "enacted_by": "obbba-70306",
+            "quote": "reduced (but not below zero) by the amount by which the cost of section 179 property placed in service during such taxable year exceeds $4,000,000"
+          }
+        ],
+        "section_179_suv_cap": [
+          {
+            "value": 31300,
+            "authority": "rp-2024-40",
+            "quote": "the cost of any sport utility vehicle that may be taken into account under § 179 cannot exceed $31,300",
+            "note": "OBBBA amended § 179(b)(1) and (b)(2) only; § 179(b)(5)(A) was untouched, so this figure is NOT superseded."
+          }
+        ],
+        "luxury_first_year_with_bonus": [
+          {
+            "value": 20200,
+            "authority": "rp-2025-16",
+            "quote": "TABLE 1 ... PLACED IN SERVICE DURING CALENDAR YEAR 2025, FOR WHICH THE § 168(k) ADDITIONAL FIRST YEAR DEPRECIATION DEDUCTION APPLIES / 1st Tax Year $ 20,200"
+          }
+        ],
+        "luxury_first_year_without_bonus": [
+          {
+            "value": 12200,
+            "authority": "rp-2025-16",
+            "quote": "TABLE 2 ... FOR WHICH NO § 168(k) ADDITIONAL FIRST YEAR DEPRECIATION DEDUCTION APPLIES / 1st Tax Year $ 12,200"
+          }
+        ]
+      },
+      "bonus_schedule": [
+        {
+          "acquired_on_or_after": "2025-01-20",
+          "percent": 100,
+          "verified": true,
+          "authority": "notice-2026-11",
+          "enacted_by": "obbba-70301",
+          "quote": "a permanent 100 percent additional first year depreciation deduction for qualified property acquired, or specified plants planted or grafted, after January 19, 2025"
+        },
+        {
+          "acquired_on_or_after": "1900-01-01",
+          "percent": 40,
+          "verified": true,
+          "authority": "notice-2026-11",
+          "quote": "Pursuant to TCJA § 168(k)(6), the applicable percentage is (i) 40 percent for qualified property placed in service during 2025",
+          "note": "Property acquired on or before January 19, 2025 is outside OBBBA § 70301(c)(1), so former § 168(k)(6) still governs it."
+        }
+      ]
     },
     {
       "year": 2026,
+      "verified": true,
+      "figures": {
+        "section_179_limit": [
+          {
+            "value": 2560000,
+            "authority": "rp-2025-32",
+            "quote": "For taxable years beginning in 2026, under § 179(b)(1), the aggregate cost of any § 179 property that a taxpayer elects to treat as an expense cannot exceed $2,560,000"
+          }
+        ],
+        "phase_out_threshold": [
+          {
+            "value": 4090000,
+            "authority": "rp-2025-32",
+            "quote": "the $2,560,000 limitation under § 179(b)(1) is reduced (but not below zero) by the amount by which the cost of § 179 property placed in service during the 2026 taxable year exceeds $4,090,000"
+          }
+        ],
+        "section_179_suv_cap": [
+          {
+            "value": 32000,
+            "authority": "rp-2025-32",
+            "quote": "under § 179(b)(5)(A), the cost of any sport utility vehicle that may be taken into account under § 179 cannot exceed $32,000"
+          }
+        ],
+        "luxury_first_year_with_bonus": [
+          {
+            "value": 20300,
+            "authority": "rp-2026-15",
+            "quote": "TABLE 1 ... PLACED IN SERVICE DURING CALENDAR YEAR 2026, FOR WHICH THE § 168(k) ADDITIONAL FIRST YEAR DEPRECIATION DEDUCTION APPLIES / 1st Tax Year $ 20,300"
+          }
+        ],
+        "luxury_first_year_without_bonus": [
+          {
+            "value": 12300,
+            "authority": "rp-2026-15",
+            "quote": "TABLE 2 ... FOR WHICH NO § 168(k) ADDITIONAL FIRST YEAR DEPRECIATION DEDUCTION APPLIES / 1st Tax Year $ 12,300"
+          }
+        ]
+      },
+      "bonus_schedule": [
+        {
+          "acquired_on_or_after": "2025-01-20",
+          "percent": 100,
+          "verified": true,
+          "authority": "notice-2026-11",
+          "enacted_by": "obbba-70301",
+          "quote": "a permanent 100 percent additional first year depreciation deduction for qualified property acquired, or specified plants planted or grafted, after January 19, 2025"
+        },
+        {
+          "acquired_on_or_after": "1900-01-01",
+          "percent": 20,
+          "verified": false,
+          "authority": "notice-2026-11",
+          "derivation": "Notice 2026-11 § 2.01 states the former § 168(k)(6) percentage was 100% before 2023 and 'has phased down by 20 percentage points annually', and prints 40% for property placed in service during 2025; 20% for 2026 follows arithmetically but is NOT printed as such in any document read here.",
+          "note": "UNVERIFIED AND THEREFORE INERT: this branch is reached only by property acquired on or before January 19, 2025 and placed in service in 2026, and the plugin refuses that combination by name rather than serving a derived percentage. To verify, cite a document that prints the 2026 figure -- the 2026 Instructions for Form 4562 are the likely place -- and set `verified` true."
+        }
+      ]
+    },
+    {
+      "year": 2027,
       "verified": false,
-      "section_179_limit": 0,
-      "phase_out_threshold": 0,
-      "bonus_percent": 0,
-      "luxury_first_year_without_bonus": 0,
-      "luxury_first_year_with_bonus": 0,
-      "source": "UNSOURCED -- IRC 179(b), 168(k), 280F(a); fill from the IRS revenue procedure for tax year 2026 and record the retrieval date"
+      "unverified_reason": "the § 179 figures are sourced (Rev. Proc. 2026-35 § 4.26) but the § 280F first-year passenger-automobile ceilings for 2027 are NOT published yet -- they arrive in their own revenue procedure each spring, as Rev. Proc. 2026-15 did for 2026. The § 179 figures below also come from an advance copy with an unfilled release date. Found by tools/check_depreciation_authorities.py --discover on 2026-11-30.",
+      "figures": {
+        "section_179_limit": [
+          {
+            "value": 2640000,
+            "authority": "rp-2026-35",
+            "quote": "For taxable years beginning in 2027, under § 179(b)(1), the aggregate cost of any § 179 property that a taxpayer elects to treat as an expense cannot exceed $2,640,000"
+          }
+        ],
+        "phase_out_threshold": [
+          {
+            "value": 4230000,
+            "authority": "rp-2026-35",
+            "quote": "the $2,640,000 limitation under § 179(b)(1) is reduced (but not below zero) by the amount by which the cost of § 179 property placed in service during the 2027 taxable year exceeds $4,230,000"
+          }
+        ],
+        "section_179_suv_cap": [
+          {
+            "value": 33100,
+            "authority": "rp-2026-35",
+            "quote": "under § 179(b)(5)(A), the cost of any sport utility vehicle that may be taken into account under § 179 cannot exceed $33,100"
+          }
+        ]
+      },
+      "_figures_pending": [
+        "luxury_first_year_with_bonus and luxury_first_year_without_bonus: awaiting the 2027 § 280F revenue procedure. Add them, set `verified` true, and drop this key."
+      ],
+      "bonus_schedule": [
+        {
+          "acquired_on_or_after": "2025-01-20",
+          "percent": 100,
+          "verified": true,
+          "authority": "notice-2026-11",
+          "enacted_by": "obbba-70301",
+          "quote": "a permanent 100 percent additional first year depreciation deduction for qualified property acquired, or specified plants planted or grafted, after January 19, 2025"
+        }
+      ]
     }
   ],
   "gvwr_threshold_pounds": 6000,
+  "suv_gvwr_ceiling_pounds": 14000,
   "listed_property_business_use_floor": 0.5
 }

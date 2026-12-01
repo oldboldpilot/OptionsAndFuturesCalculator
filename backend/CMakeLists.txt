@@ -894,7 +894,7 @@ endif()
 # Core engine binary
 add_executable(calculator_engine src/main.cpp src/issue_key.cpp src/modules/calculator_service.cpp src/modules/finance_service.cpp src/modules/quota.cpp src/modules/api_key.cpp src/modules/assistant_service.cpp src/modules/inference_queue.cpp src/modules/inference_admission.cpp src/modules/sgee_queue_client.cpp src/modules/strategy_store.cpp src/modules/state_refresh.cpp)
 target_sources(calculator_engine PUBLIC FILE_SET CXX_MODULES FILES src/modules/calculator_service.cppm src/modules/market_data.cppm src/modules/finance_service.cppm src/modules/quota.cppm src/modules/api_key.cppm src/modules/fips_mode.cppm src/modules/state_refresh.cppm src/modules/strategy_catalogue.cppm src/modules/assistant_verification.cppm src/modules/assistant_service.cppm src/modules/mortgage_explanation.cppm src/modules/pg.cppm src/modules/inference_queue.cppm src/modules/sgee_queue_client.cppm src/modules/inference_admission.cppm src/modules/encoder_queue.cppm src/modules/assistant_runtime.cppm src/modules/strategy_store.cppm src/modules/llq_weight_store.cppm)
-target_link_libraries(calculator_engine PRIVATE proto_lib sensen_slim fastjson logger httplib::httplib OpenSSL::SSL OpenSSL::Crypto sgee)
+target_link_libraries(calculator_engine PRIVATE proto_lib sensen_slim fastjson logger httplib::httplib OpenSSL::SSL OpenSSL::Crypto sgee depreciation_rule_port)
 # PostgreSQL::PostgreSQL is linked into calculator_engine further down, right
 # after find_package(PostgreSQL REQUIRED) runs (see that comment block) --
 # CMake allows target_link_libraries() to be called more than once for the
@@ -1263,9 +1263,31 @@ target_sources(depreciation_rule_port PUBLIC FILE_SET CXX_MODULES FILES
 target_link_libraries(depreciation_rule_port PUBLIC std_module PRIVATE sensen_slim fastjson)
 set_target_properties(depreciation_rule_port PROPERTIES
     CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF
-    POSITION_INDEPENDENT_CODE ON)
+    POSITION_INDEPENDENT_CODE ON
+    # IT GOES IN `lib/` BECAUSE THAT IS THE ONLY DIRECTORY THE IMAGE SHIPS.
+    #
+    # The runtime stage of backend/Dockerfile copies exactly three things out of the build tree:
+    # calculator_engine, smoke_client, and lib/ wholesale. A SHARED library left in the build
+    # ROOT is therefore absent from the image, and the engine carries it as a DT_NEEDED -- so the
+    # container would fail at exec with "libdepreciation_rule_port.so: cannot open shared object
+    # file", before binding :8080 and before any log line that mentions depreciation. The
+    # healthcheck would time out at 300 s and the deploy would fail with the previous deployment
+    # still serving: not an outage, but a five-minute wait and a diagnosis that points nowhere
+    # near the cause.
+    #
+    # Putting it beside libfastjson.so and libsgee_capi.so, which already ride that COPY, needs no
+    # Dockerfile change: CMAKE_BUILD_RPATH_USE_ORIGIN makes the engine's rpath $ORIGIN-relative
+    # and it already contains $ORIGIN/lib for exactly this reason (cpp_details.txt rule 54).
+    #
+    # It also fixes plugin discovery rather than disturbing it. `searchPath()` resolves
+    # `<module_dir>/../lib/sensen/depreciation` from the directory of THIS library, so from
+    # /app/lib that is /app/lib/sensen/depreciation -- precisely where the Dockerfile's lib/ COPY
+    # puts the plugin. In the build tree it resolves to <build>/lib/sensen/depreciation, which is
+    # where the plugin already is.
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 if(UNIX AND NOT APPLE)
-    # The plugins sit two directories below the port, at lib/sensen/depreciation.
+    # The plugins sit below the port, at ./sensen/depreciation, and the port itself needs to find
+    # the libraries beside it.
     set_property(TARGET depreciation_rule_port APPEND PROPERTY BUILD_RPATH "$ORIGIN")
 endif()
 
@@ -1282,6 +1304,33 @@ add_executable(test_depreciation_rule_port tests/test_depreciation_rule_port.cpp
 target_link_libraries(test_depreciation_rule_port PRIVATE depreciation_rule_port fastjson logger)
 add_dependencies(test_depreciation_rule_port ofc_dep_section179_us_federal)
 add_test(NAME DepreciationRulePortTest COMMAND test_depreciation_rule_port)
+
+# THE PLUGIN IS A RUN-TIME DEPENDENCY OF THE ENGINE AND NOT A LINK-TIME ONE. The engine
+# dlopen()s whatever is in `lib/sensen/depreciation`, so it must be BUILT before the engine is
+# useful while never appearing on the engine's link line -- linking it would resolve the rule set
+# at link time and quietly remove the seam the plugin exists to provide. A build-order dependency
+# is exactly the right strength of statement.
+add_dependencies(calculator_engine ofc_dep_section179_us_federal)
+
+# The depreciation manifest's provenance gate, and its own control.
+#
+# `tools/check_depreciation_authorities.py` holds the rule that each statutory figure resolves to
+# EXACTLY ONE live citation, superseded ones staying in place wearing a `superseded_by`. That rule
+# is the only thing standing between the engine and a figure a revenue procedure published and a
+# later act overrode -- which has already happened once, to the 2025 section 179 ceiling. The
+# STRUCTURE arm runs here because it needs no network; the `--online` arm, which re-reads each
+# cited IRS document and requires the figure to still appear in it, deliberately does not: a test
+# that fails when irs.gov is slow teaches people to ignore it.
+add_test(NAME DepreciationAuthorityGate
+         COMMAND ${CMAKE_COMMAND} -E env PYTHONDONTWRITEBYTECODE=1
+                 python3 -B ${CMAKE_CURRENT_SOURCE_DIR}/../tools/check_depreciation_authorities.py)
+set_tests_properties(DepreciationAuthorityGate PROPERTIES TIMEOUT 120 LABELS "depreciation;policy")
+
+add_test(NAME DepreciationAuthorityGateControl
+         COMMAND ${CMAKE_COMMAND} -E env PYTHONDONTWRITEBYTECODE=1
+                 python3 -B ${CMAKE_CURRENT_SOURCE_DIR}/../tools/test_check_depreciation_authorities.py)
+set_tests_properties(DepreciationAuthorityGateControl PROPERTIES TIMEOUT 180
+                     LABELS "depreciation;policy")
 
 # tax_deduction: what the mortgage interest deduction is WORTH, per tax year.
 # It imports only std -- the statutory limits are arithmetic over a table, not
@@ -1501,7 +1550,7 @@ target_sources(test_option_pricing_service
         src/modules/quota.cppm
         src/modules/api_key.cppm
 )
-target_link_libraries(test_option_pricing_service PRIVATE proto_lib sensen_slim fastjson logger httplib::httplib OpenSSL::SSL OpenSSL::Crypto sgee)
+target_link_libraries(test_option_pricing_service PRIVATE proto_lib sensen_slim fastjson logger httplib::httplib OpenSSL::SSL OpenSSL::Crypto sgee depreciation_rule_port)
 
 add_test(NAME OptionPricingServiceTest COMMAND test_option_pricing_service)
 
@@ -1525,7 +1574,7 @@ target_sources(test_finance_service_validation
         src/modules/quota.cppm
         src/modules/api_key.cppm
 )
-target_link_libraries(test_finance_service_validation PRIVATE proto_lib sensen_slim fastjson logger httplib::httplib OpenSSL::SSL OpenSSL::Crypto sgee)
+target_link_libraries(test_finance_service_validation PRIVATE proto_lib sensen_slim fastjson logger httplib::httplib OpenSSL::SSL OpenSSL::Crypto sgee depreciation_rule_port)
 
 add_test(NAME FinanceServiceValidationTest COMMAND test_finance_service_validation)
 
@@ -1549,7 +1598,7 @@ target_sources(test_state_assumptions_gate
         src/modules/quota.cppm
         src/modules/api_key.cppm
 )
-target_link_libraries(test_state_assumptions_gate PRIVATE proto_lib sensen_slim fastjson logger httplib::httplib OpenSSL::SSL OpenSSL::Crypto sgee)
+target_link_libraries(test_state_assumptions_gate PRIVATE proto_lib sensen_slim fastjson logger httplib::httplib OpenSSL::SSL OpenSSL::Crypto sgee depreciation_rule_port)
 
 add_test(NAME StateAssumptionsGateTest COMMAND test_state_assumptions_gate)
 

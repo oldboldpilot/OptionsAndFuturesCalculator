@@ -25,7 +25,7 @@
  *      rules. Compiling all of that into the engine makes every consumer of
  *      `ComputeDepreciation` carry a tax code it never calls.
  *
- * So the rules load from `lib/sensen/depreciation/*.so`, discovered at run time,
+ * So the rules load as shared objects under `lib/sensen/depreciation`, discovered at run time,
  * and this module is the only thing the engine links. It is the same shape
  * sensen uses for its foreign-predicate plugins -- an ABI constant, a build-id
  * handshake, a register entry point and a registrar the plugin calls -- because
@@ -60,7 +60,7 @@ export namespace mortgage_calculator::depreciation {
 
 /// Bumped when anything below changes shape. A plugin built against a different
 /// value is refused by the handshake rather than called.
-inline constexpr std::uint32_t kDepreciationRulePortAbi = 1U;
+inline constexpr std::uint32_t kDepreciationRulePortAbi = 2U;
 
 inline constexpr std::string_view kAbiSymbol = "ofc_depreciation_rule_abi";
 inline constexpr std::string_view kBuildIdSymbol = "ofc_depreciation_rule_build_id";
@@ -91,6 +91,14 @@ enum class Feature : std::uint8_t {
     BonusDepreciation,///< IRC §168(k) additional first-year depreciation
     LuxuryAutoCap,    ///< IRC §280F passenger-vehicle ceilings
     GvwrExemption,    ///< the over-6,000 lb exclusion from §280F
+    /// IRC §179(b)(5)(A): the separate dollar cap on a sport utility vehicle.
+    /// IT IS NOT THE SAME BRANCH AS `GvwrExemption` AND NOT ITS COMPLEMENT.
+    /// §179(b)(5)(B)(i)(II) defines an SUV as a vehicle NOT subject to §280F
+    /// and rated at not more than 14,000 lb, so the vehicles the GVWR
+    /// exemption rescues from §280F are exactly the ones this cap then binds.
+    /// A rule set offering the exemption without this cap lets a $90,000 SUV
+    /// expense in full, which overstates the first year by tens of thousands.
+    SuvSection179Cap,
 };
 
 [[nodiscard]] auto to_string(Feature f) noexcept -> std::string_view;
@@ -101,10 +109,19 @@ enum class Feature : std::uint8_t {
 
 /* -------------------------------------------------------------- the request */
 
+/// THE STATUTE DRAWS THREE VEHICLE LINES, NOT TWO, and the middle one is the
+/// one a calculator usually gets wrong. §280F reaches a passenger automobile;
+/// over 6,000 lb GVWR escapes it; but §179(b)(5) then imposes its own cap on
+/// whatever escaped, unless the vehicle is also outside the SUV definition by
+/// §179(b)(5)(B)(ii) -- a cargo bed of at least six feet, seating for more than
+/// nine behind the driver, or a fully enclosed driver compartment -- or is rated
+/// over 14,000 lb. Collapsing the middle two into one "heavy vehicle" is what
+/// makes a heavy SUV look fully expensable.
 enum class PropertyKind : std::uint8_t {
-    PassengerVehicle,  ///< subject to §280F unless the GVWR exemption applies
-    HeavyVehicle,      ///< over 6,000 lb GVWR
-    OtherEquipment,    ///< §179 property that is not a vehicle
+    PassengerVehicle,   ///< §280F applies: at or under 6,000 lb GVWR
+    HeavySuv,           ///< over 6,000 lb GVWR: no §280F, but §179(b)(5) caps §179
+    ExemptWorkVehicle,  ///< outside §179(b)(5)(B) too: neither ceiling applies
+    OtherEquipment,     ///< §179 property that is not a vehicle
 };
 
 struct ElectionInput {
@@ -117,6 +134,17 @@ struct ElectionInput {
     /// Total §179 property placed in service this year, which drives the
     /// investment phase-out. Equal to `cost` when this is the only asset.
     double total_placed_in_service{0.0};
+    /// WHEN THE PROPERTY WAS ACQUIRED, which is what the §168(k) percentage
+    /// turns on -- NOT the placed-in-service year. OBBBA § 70301(c)(1) applies
+    /// the permanent 100% allowance to property "acquired after January 19,
+    /// 2025", and § 70301(c)(4) fixes the acquisition date at the earlier of
+    /// the acquisition and any written binding contract for it, so two
+    /// identical trucks placed in service the same week can carry different
+    /// percentages. A rule set whose year row offers more than one branch MUST
+    /// refuse when this is absent rather than pick one: the difference between
+    /// 100% and 40% of a $60,000 basis is $36,000, and a default here would
+    /// silently choose which.
+    std::optional<std::chrono::year_month_day> acquired_on{};
     /// Which elections the taxpayer is making. A plugin may serve a subset.
     bool elect_section_179{true};
     bool elect_bonus{true};
@@ -131,6 +159,11 @@ struct ElectionResult {
     double first_year_total{0.0};
     /// The §280F ceiling that bound, when one did. Absent when none applied.
     std::optional<double> luxury_cap_applied{};
+    /// Set when §179(b)(5)(A) bound the §179 amount, to the cap applied.
+    std::optional<double> suv_cap_applied{};
+    /// The §168(k) percentage actually used, so a caller can show WHICH branch
+    /// of the acquisition-date rule its answer came from.
+    double bonus_percent_applied{0.0};
     /// Basis carried into later years.
     double remaining_basis{0.0};
     /// Plain-language notes a page may print, e.g. which limit bound and why.
