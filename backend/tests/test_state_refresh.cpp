@@ -50,8 +50,18 @@ auto section(const char* title) -> void { std::printf("\n=== %s ===\n", title); 
 // silently regresses -- for instance if someone reintroduces std::tolower,
 // which is locale-dependent and not constant-evaluable.
 static_assert(state_refresh::detail::trim("  texas  ") == "texas");
-static_assert(state_refresh::detail::is_not_a_state("Puerto Rico"));
-static_assert(!state_refresh::detail::is_not_a_state("Texas"));
+static_assert(state_refresh::detail::is_unpublished_geography("District of Columbia"));
+static_assert(!state_refresh::detail::is_unpublished_geography("Texas"));
+// PUERTO RICO MUST NOT BE SKIPPED. It was, on the reading that the filter
+// selected states, and the consequence was invisible: /guides/puerto-rico is a
+// published page, so it served hand-transcribed 2024 figures under a meta
+// description promising weekly Census medians, and the job logged nothing
+// because a skip is not a rejection. A static_assert is the right instrument --
+// reintroducing the skip then fails the BUILD rather than quietly refreezing
+// one page. The inverse assertion on DC is what keeps this honest: the filter
+// must still be capable of excluding something.
+static_assert(!state_refresh::detail::is_unpublished_geography("Puerto Rico"));
+static_assert(state_refresh::detail::slugify("Puerto Rico") == "puerto-rico");
 
 auto main() -> int {
     namespace sr = state_refresh;
@@ -85,6 +95,20 @@ auto main() -> int {
         const auto row = sr::validate_acs_row("New Hampshire", "428500", "1553", "6520");
         check(row.has_value() && row->slug == "new-hampshire",
               "a multi-word NAME slugifies with hyphens, matching migration 07's seed");
+    }
+    {
+        // PUERTO RICO AGAINST THE REAL BOUNDS. Admitting it to the refresh is
+        // only half a fix if the plausibility window then refuses it, and PR is
+        // the one geography that sits near the floor on two of three columns:
+        // these are its published 2024 figures, and $580 rent is inside a
+        // 300..8000 window that was drawn around the fifty states. A rejection
+        // would be loud now (it is counted and logged, unlike the old skip),
+        // but the page would still be stale, so pin it.
+        const auto row = sr::validate_acs_row("Puerto Rico", "142100", "580", "619");
+        check(row.has_value() && row->slug == "puerto-rico",
+              "Puerto Rico's own ACS figures pass validation and slugify to its seeded row");
+        check(row.has_value() && row->property_tax_rate == "0.44",
+              "619 / 142100 derives a 0.44% rate, inside the 0.05..4 window");
     }
 
     // =======================================================================
