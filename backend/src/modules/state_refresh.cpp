@@ -174,7 +174,7 @@ struct ParsedVintage {
             continue;
         }
         const auto name = std::string{row[i_name].as_string()};
-        if (detail::is_not_a_state(name)) {
+        if (detail::is_unpublished_geography(name)) {
             continue;  // expected, so not a rejection
         }
         auto valid = validate_acs_row(name, row[i_price].as_string(), row[i_rent].as_string(),
@@ -312,7 +312,7 @@ auto run_refresh(bool dry_run, std::int32_t pinned_year) -> std::expected<Outcom
         return out;
     }
 
-    // ---- ONE TRANSACTION for all fifty UPDATEs ----
+    // ---- ONE TRANSACTION for all fifty-one UPDATEs ----
     //
     // Readers never observe a half-refreshed table, and any failure rolls the
     // whole run back to the previous vintage rather than leaving a mixture.
@@ -357,7 +357,7 @@ auto run_refresh(bool dry_run, std::int32_t pinned_year) -> std::expected<Outcom
         }
         // A slug that matches nothing is table-population drift, not a row to
         // create. Counted and reported; never INSERTed -- the contract is
-        // update-by-slug over a pre-seeded fifty.
+        // update-by-slug over a pre-seeded fifty-one.
         if (res->command_tuples() == 1) {
             ++updated;
         } else {

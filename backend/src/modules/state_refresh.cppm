@@ -6,8 +6,11 @@
  * ---------------------------------------------------------------------------
  * WHAT THIS IS
  *
- * `public.state_assumptions` holds fifty rows -- one per US state -- feeding the
- * programmatic pages (`/tools/rent-vs-buy/{state}` and friends). Three of its
+ * `public.state_assumptions` holds fifty-one rows -- the fifty US states plus
+ * Puerto Rico, which is published as a state page and so refreshes with them --
+ * feeding the programmatic pages (`/tools/rent-vs-buy/{state}` and friends).
+ * The row count tracks PUBLISHED pages, not statehood: see
+ * `detail::is_unpublished_geography`. Three of its
  * numbers come from the Census Bureau's American Community Survey 5-year
  * estimates and are refreshed weekly; the rest are hand-authored and must never
  * be touched by a machine.
@@ -193,11 +196,27 @@ namespace detail {
     return out;
 }
 
-/** The two jurisdictions the ACS returns that are not one of the fifty states.
+/** Geographies the ACS returns that this site does not publish.
+ *
  *  Skipped rather than refused: their presence is expected, so counting them as
- *  rejections would make a healthy run look degraded. */
-[[nodiscard]] constexpr auto is_not_a_state(std::string_view name) noexcept -> bool {
-    return name == "District of Columbia" || name == "Puerto Rico";
+ *  rejections would make a healthy run look degraded.
+ *
+ *  THE TEST IS "DOES A PAGE EXIST", NOT "IS IT A STATE". That is why this is no
+ *  longer called is_not_a_state. `for=state:*` returns 52 geographies, and the
+ *  deciding question for each is whether a published page would show its
+ *  figures. Puerto Rico used to be skipped here on the statehood reading and
+ *  was therefore frozen on hand-transcribed 2024 1-year estimates while the
+ *  fifty states moved weekly; /guides/puerto-rico has been live since
+ *  2026-09-19, so it now refreshes with the rest (migration 0003 seeds its
+ *  row). District of Columbia stays skipped because
+ *  /guides/district-of-columbia is 404 -- measured 2026-12-02, both of them.
+ *
+ *  So a name belongs here only while NO page serves it. Publishing a DC page
+ *  means deleting this line and seeding the row in the same change, or the job
+ *  will log "no row for slug" every week and the page will quietly serve
+ *  editorial figures under a meta description promising Census ones. */
+[[nodiscard]] constexpr auto is_unpublished_geography(std::string_view name) noexcept -> bool {
+    return name == "District of Columbia";
 }
 
 }  // namespace detail
@@ -336,7 +355,7 @@ struct StoredAssumption {
 };
 
 /**
- * Reads the table. An empty `slug` returns all fifty, ordered by slug.
+ * Reads the table. An empty `slug` returns all fifty-one, ordered by slug.
  *
  * `refreshed_at` comes back EMPTY rather than as an epoch when the column is
  * NULL, and that distinction is the whole point: a caller deriving a freshness
