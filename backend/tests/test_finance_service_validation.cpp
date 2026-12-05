@@ -615,6 +615,128 @@ auto main() -> int {
     }
 
     // =======================================================================
+    section("7b. The depreciation family had require_finite WITHOUT its magnitude sibling");
+    // =======================================================================
+    // `check_double_magnitude`'s own comment states why finite is not enough:
+    // past roughly 1.7e20 the scaled value no longer fits in __int128 and the
+    // cast is UNDEFINED BEHAVIOUR per [conv.fpint], and a finite double as
+    // "small" as 1e30 already crosses that line. BOTH depreciation RPCs called
+    // require_finite and NEITHER called the magnitude guard, so a finite-but-
+    // absurd cost went all the way through to an answer.
+    //
+    // Measured against the DEPLOYED engine on 2026-12-05, with a control:
+    //   ComputeDepreciation        cost=1e308 -> OK, value 2e+307
+    //   ComputeSection179Election  cost=1e308 -> OK, firstYearTotal 2.0000000000000002e+307
+    //   ComputeCumulative  present_value=1e16 -> INVALID_ARGUMENT, "too large in magnitude"
+    // The third line is what makes the first two a defect rather than a policy:
+    // that RPC does call the guard, so the surface was answering inconsistently.
+    {
+        sensen::finance::DepreciationRequest req;
+        req.set_method(sensen::finance::DepreciationRequest::STRAIGHT_LINE);
+        req.set_cost(1e16);
+        req.set_salvage(0.0);
+        req.set_life(5.0);
+        sensen::finance::DoubleResponse resp;
+        auto ctx = make_context();
+        auto status = stub.ComputeDepreciation(ctx.get(), req, &resp);
+        check(is_invalid_argument(status),
+              "ComputeDepreciation{cost=1e16} is REJECTED -- finite, so require_finite passed "
+              "it, and 1e15 is the same bound every other money double on this surface gets");
+    }
+    {
+        sensen::finance::DepreciationRequest req;
+        req.set_method(sensen::finance::DepreciationRequest::STRAIGHT_LINE);
+        req.set_cost(10000.0);
+        req.set_salvage(1e16);
+        req.set_life(5.0);
+        sensen::finance::DoubleResponse resp;
+        auto ctx = make_context();
+        auto status = stub.ComputeDepreciation(ctx.get(), req, &resp);
+        check(is_invalid_argument(status), "...and so is an absurd `salvage`, which is money too");
+    }
+    {
+        sensen::finance::DepreciationRequest req;
+        req.set_method(sensen::finance::DepreciationRequest::DECLINING_BALANCE);
+        req.set_cost(10000.0);
+        req.set_salvage(0.0);
+        req.set_life(5.0);
+        req.set_period(1);
+        req.set_factor(1e16);
+        sensen::finance::DoubleResponse resp;
+        auto ctx = make_context();
+        auto status = stub.ComputeDepreciation(ctx.get(), req, &resp);
+        check(is_invalid_argument(status),
+              "...and `factor`, which MULTIPLIES the basis. `life` and `period` are left "
+              "unbounded on purpose: they divide and index, so a large one makes the charge "
+              "smaller rather than unrepresentable");
+    }
+    {
+        // POSITIVE CONTROL for the bound itself: a figure at the top of the real
+        // world must still be answered. A guard that refused this would be a
+        // calculator that cannot price a commercial fleet purchase.
+        sensen::finance::DepreciationRequest req;
+        req.set_method(sensen::finance::DepreciationRequest::STRAIGHT_LINE);
+        req.set_cost(950'000'000.0);
+        req.set_salvage(0.0);
+        req.set_life(5.0);
+        sensen::finance::DoubleResponse resp;
+        auto ctx = make_context();
+        auto status = stub.ComputeDepreciation(ctx.get(), req, &resp);
+        check(status.ok() && std::abs(resp.value() - 190'000'000.0) < 1e-6,
+              "...while a $950,000,000 cost is still computed (950e6/5 = 190e6, got " +
+                  std::to_string(resp.value()) + ")");
+    }
+    {
+        sensen::finance::Section179ElectionRequest req;
+        req.set_tax_year(2026);
+        req.set_cost(1e16);
+        req.set_kind(sensen::finance::Section179ElectionRequest::HEAVY_SUV);
+        req.set_business_use_fraction(1.0);
+        req.set_elect_section_179(true);
+        sensen::finance::Section179ElectionResponse resp;
+        auto ctx = make_context();
+        auto status = stub.ComputeSection179Election(ctx.get(), req, &resp);
+        check(is_invalid_argument(status), "ComputeSection179Election{cost=1e16} is REJECTED");
+    }
+    {
+        sensen::finance::Section179ElectionRequest req;
+        req.set_tax_year(2026);
+        req.set_cost(90'000.0);
+        req.set_kind(sensen::finance::Section179ElectionRequest::HEAVY_SUV);
+        req.set_business_use_fraction(1.0);
+        req.set_total_placed_in_service(1e16);
+        req.set_elect_section_179(true);
+        sensen::finance::Section179ElectionResponse resp;
+        auto ctx = make_context();
+        auto status = stub.ComputeSection179Election(ctx.get(), req, &resp);
+        check(is_invalid_argument(status),
+              "...and so is an absurd `total_placed_in_service`, which drives the §179(b)(2) "
+              "investment phase-out and is therefore load-bearing, not decorative");
+    }
+    {
+        // POSITIVE CONTROL. Deliberately tolerant about WHICH non-rejection it
+        // gets: this binary may run where no rule plugin is installed, and then
+        // the honest answer is FAILED_PRECONDITION ("no installed rule set").
+        // What must never happen is INVALID_ARGUMENT, which would mean the new
+        // magnitude guard is refusing an ordinary vehicle.
+        sensen::finance::Section179ElectionRequest req;
+        req.set_tax_year(2026);
+        req.set_cost(90'000.0);
+        req.set_kind(sensen::finance::Section179ElectionRequest::HEAVY_SUV);
+        req.set_business_use_fraction(1.0);
+        req.set_total_placed_in_service(90'000.0);
+        req.set_elect_section_179(true);
+        // Bonus is declined so no acquisition date is required for 2026's two branches.
+        req.set_elect_bonus(false);
+        sensen::finance::Section179ElectionResponse resp;
+        auto ctx = make_context();
+        auto status = stub.ComputeSection179Election(ctx.get(), req, &resp);
+        check(!is_invalid_argument(status),
+              "...while an ordinary $90,000 heavy SUV is NOT rejected by the magnitude guard "
+              "(status: " + std::to_string(static_cast<int>(status.error_code())) + ")");
+    }
+
+    // =======================================================================
     section("8. PriceBlackScholes: had NO validation of any kind");
     // =======================================================================
     {
