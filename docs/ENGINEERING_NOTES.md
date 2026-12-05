@@ -8633,6 +8633,95 @@ names paths, and the failure surfaces as a container that will not start rather 
 feature. The `--default-search` arm above is the cheap standing check, because it fails whenever the
 port stops being one directory above `lib/sensen/<family>`.
 
+### Electing §179 can COST a passenger car $8,000 of first-year deduction, and only the comparison shows it
+
+Measured against the deployed engine on 2026-12-05, one $65,000 passenger automobile, 2026, 100%
+business use, acquired 2026-03-01, three requests differing only in the election flags:
+
+| `elect_section_179` | `elect_bonus` | `firstYearTotal` | `bonus` | `luxuryCap` |
+|---|---|---|---|---|
+| absent | absent | 12300 | 0 | 12300 |
+| absent | true | **20300** | 65000 | 20300 |
+| true | true | 12300 | 0 | 12300 |
+
+The flattering checkbox is the expensive one. §179 is applied to the basis before §168(k) can reach
+it, so electing it leaves nothing for bonus to take — `bonus` comes back 0 and
+`bonusPercentApplied` 0 — and §280F's first-year ceiling for the year is then the
+`luxury_first_year_without_bonus` figure rather than the `luxury_first_year_with_bonus` one. Two
+rules compose in an order no single request reveals: each of the three answers is individually
+correct and individually unremarkable, and the defect a caller walks into is only visible as the
+difference between them.
+
+THIS IS WHY THE CLIENT COMPARES RATHER THAN COMPUTES. A page offering two checkboxes and one answer
+cannot show this, and its most aggressive-looking setting is the one that loses $8,000. The web
+client therefore issues all three elections for the same asset and marks the largest first year;
+they share the server-side memo, so the comparison costs one round trip. The comparison is over
+engine answers only — three values returned, the largest marked — and the remaining basis travels
+beside each one, because a smaller first year is deferral rather than loss and a page implying
+otherwise would be wrong in the opposite direction.
+
+THE MECHANICAL RPC AND THE ELECTION RPC DISAGREE ON PURPOSE, and a caller must be told which
+governs. `ComputeDepreciation` is documented as mechanical and applies no §280F ceiling, so MACRS
+year one on this vehicle is 13000 while `macrsFirstYear` inside the same vehicle's election answer
+is also 13000 and `firstYearTotal` is 12300. The schedule is not wrong; it is answering a different
+question, and the capped figure is the allowable one. Any surface drawing both must say so, because
+a chart whose first bar exceeds the deduction beside it reads as a contradiction rather than as two
+questions.
+
+### The depreciation family shipped with `require_finite` and without its sibling
+
+`finance_service.cpp` carries two validators, and the comment on the second says why one is not
+enough: past roughly 1.7e20 the scaled value no longer fits in `__int128`, so the cast is undefined
+behaviour per `[conv.fpint]`, and a finite double as small as 1e30 already crosses that line. Both
+depreciation handlers called `require_finite`. Neither called `check_double_magnitude`.
+
+A GUARD THAT EXISTS BUT IS NOT ADOPTED IS WORSE THAN NO GUARD, because its presence implies
+coverage to the next reader, and a reviewer who sees a validation call stops looking. Nothing in the
+build can see a convention.
+
+THE CONTROL IS WHAT TURNED A SUSPICION INTO A DEFECT. Measured against production 2026-12-05:
+`ComputeDepreciation` with `cost` 1e308 answered OK with a value of 2e+307, and
+`ComputeSection179Election` the same way; in the same minute `ComputeCumulative` with
+`present_value` 1e16 refused with `INVALID_ARGUMENT` and "too large in magnitude", because that RPC
+does call the guard. One surface, two answers to the same question. Without the sibling's answer the
+1e308 result reads as an unbounded-by-design calculator; with it, it is plainly an omission.
+
+So the audit question is not "does this handler validate" but "which guards do its siblings call
+that it does not". `cost`, `salvage` and `factor` are now bounded. `business_use_fraction` is
+deliberately not — the plugin already confines it to (0, 1] — and neither are `life` and `period`,
+which divide and index rather than scale. The regression in
+`backend/tests/test_finance_service_validation.cpp` carries a $950,000,000 positive control, so it
+fails if the bound is ever tightened into refusing a real vehicle fleet.
+
+### `dlerror` puts the path back in the message you just stripped it from
+
+`report.refusals` is returned verbatim by `GetDepreciationCapabilities`, and the Finance surface is
+ungated by design, so a refusal is published to any caller. Eight of the ten refusal sites in
+`depreciation_rule_port.cpp` already printed `filename()`; two printed the absolute
+`manifest_file`. Fixing those two was not enough.
+
+`SharedLibrary::open` documents its error as the loader's own message, and glibc's `dlerror` BEGINS
+WITH THE PATH `dlopen` was handed. So the plugin directory arrived *inside* the interpolated reason
+rather than in front of it, and the published refusal read:
+
+```
+absent_library.so: /tmp/ofc_dep_port_refusal/missing-library/absent_library.so: cannot open shared object file
+```
+
+A path leak is normally reviewed at the format string — "do we print the path here?" — and a loader,
+compiler or linker error is a VALUE rather than a literal, so it passes that review untouched. The
+reason text is the half worth keeping and someone else's code attached the path to the front of it.
+`withoutDirectory` now strips the directory from the message as well as from the name, and also a
+leading repeat of the basename, which is what the first version of the fix produced.
+
+THE ASSERTION IS UNIVERSAL AND HAS A POSITIVE CONTROL. It is written over every refusal string the
+report publishes — "no published refusal carries the plugin directory" — so it covers the eight
+sites that already existed and not only the one being added, and it plants a string that does
+contain the directory first, so it cannot pass by producing no refusals at all. A new
+`--missing-library` fixture in `backend/tests/test_depreciation_rule_port.cpp` makes the loader
+actually fail, since five of the six existing refusal modes never reach `dlopen`. Proved by
+mutation: with the sanitiser disabled the check FAILS, the binary exits 1 and `ctest` exits 8.
+
 ### What is NOT modelled, stated because a number shaped like a tax calculation invites being used as one
 
 The §179 business-income limitation and its carry-forward; state conformity, which for §168(k) is a
