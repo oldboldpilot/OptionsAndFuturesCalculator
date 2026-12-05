@@ -1071,6 +1071,92 @@ export class FinanceClient {
     this.methodDescriptorComputeDepreciation);
   }
 
+  methodDescriptorComputeSection179Election = new grpcWeb.MethodDescriptor(
+    '/sensen.finance.Finance/ComputeSection179Election',
+    grpcWeb.MethodType.UNARY,
+    finance_pb.Section179ElectionRequest,
+    finance_pb.Section179ElectionResponse,
+    (request: finance_pb.Section179ElectionRequest) => {
+      return request.serializeBinary();
+    },
+    finance_pb.Section179ElectionResponse.deserializeBinary
+  );
+
+  computeSection179Election(
+    request: finance_pb.Section179ElectionRequest,
+    metadata?: grpcWeb.Metadata | null): Promise<finance_pb.Section179ElectionResponse>;
+
+  computeSection179Election(
+    request: finance_pb.Section179ElectionRequest,
+    metadata: grpcWeb.Metadata | null,
+    callback: (err: grpcWeb.RpcError,
+               response: finance_pb.Section179ElectionResponse) => void): grpcWeb.ClientReadableStream<finance_pb.Section179ElectionResponse>;
+
+  computeSection179Election(
+    request: finance_pb.Section179ElectionRequest,
+    metadata?: grpcWeb.Metadata | null,
+    callback?: (err: grpcWeb.RpcError,
+               response: finance_pb.Section179ElectionResponse) => void) {
+    if (callback !== undefined) {
+      return this.client_.rpcCall(
+        this.hostname_ +
+          '/sensen.finance.Finance/ComputeSection179Election',
+        request,
+        metadata || {},
+        this.methodDescriptorComputeSection179Election,
+        callback);
+    }
+    return this.client_.unaryCall(
+    this.hostname_ +
+      '/sensen.finance.Finance/ComputeSection179Election',
+    request,
+    metadata || {},
+    this.methodDescriptorComputeSection179Election);
+  }
+
+  methodDescriptorGetDepreciationCapabilities = new grpcWeb.MethodDescriptor(
+    '/sensen.finance.Finance/GetDepreciationCapabilities',
+    grpcWeb.MethodType.UNARY,
+    finance_pb.DepreciationCapabilitiesRequest,
+    finance_pb.DepreciationCapabilitiesResponse,
+    (request: finance_pb.DepreciationCapabilitiesRequest) => {
+      return request.serializeBinary();
+    },
+    finance_pb.DepreciationCapabilitiesResponse.deserializeBinary
+  );
+
+  getDepreciationCapabilities(
+    request: finance_pb.DepreciationCapabilitiesRequest,
+    metadata?: grpcWeb.Metadata | null): Promise<finance_pb.DepreciationCapabilitiesResponse>;
+
+  getDepreciationCapabilities(
+    request: finance_pb.DepreciationCapabilitiesRequest,
+    metadata: grpcWeb.Metadata | null,
+    callback: (err: grpcWeb.RpcError,
+               response: finance_pb.DepreciationCapabilitiesResponse) => void): grpcWeb.ClientReadableStream<finance_pb.DepreciationCapabilitiesResponse>;
+
+  getDepreciationCapabilities(
+    request: finance_pb.DepreciationCapabilitiesRequest,
+    metadata?: grpcWeb.Metadata | null,
+    callback?: (err: grpcWeb.RpcError,
+               response: finance_pb.DepreciationCapabilitiesResponse) => void) {
+    if (callback !== undefined) {
+      return this.client_.rpcCall(
+        this.hostname_ +
+          '/sensen.finance.Finance/GetDepreciationCapabilities',
+        request,
+        metadata || {},
+        this.methodDescriptorGetDepreciationCapabilities,
+        callback);
+    }
+    return this.client_.unaryCall(
+    this.hostname_ +
+      '/sensen.finance.Finance/GetDepreciationCapabilities',
+    request,
+    metadata || {},
+    this.methodDescriptorGetDepreciationCapabilities);
+  }
+
   methodDescriptorAnalyzeBond = new grpcWeb.MethodDescriptor(
     '/sensen.finance.Finance/AnalyzeBond',
     grpcWeb.MethodType.UNARY,
@@ -1415,6 +1501,49 @@ export class FinanceClient {
     this.methodDescriptorComputeRentalRoi);
   }
 
+  methodDescriptorComputeRentalCashFlow = new grpcWeb.MethodDescriptor(
+    '/sensen.finance.Finance/ComputeRentalCashFlow',
+    grpcWeb.MethodType.UNARY,
+    finance_pb.RentalCashFlowRequest,
+    finance_pb.RentalCashFlowResponse,
+    (request: finance_pb.RentalCashFlowRequest) => {
+      return request.serializeBinary();
+    },
+    finance_pb.RentalCashFlowResponse.deserializeBinary
+  );
+
+  computeRentalCashFlow(
+    request: finance_pb.RentalCashFlowRequest,
+    metadata?: grpcWeb.Metadata | null): Promise<finance_pb.RentalCashFlowResponse>;
+
+  computeRentalCashFlow(
+    request: finance_pb.RentalCashFlowRequest,
+    metadata: grpcWeb.Metadata | null,
+    callback: (err: grpcWeb.RpcError,
+               response: finance_pb.RentalCashFlowResponse) => void): grpcWeb.ClientReadableStream<finance_pb.RentalCashFlowResponse>;
+
+  computeRentalCashFlow(
+    request: finance_pb.RentalCashFlowRequest,
+    metadata?: grpcWeb.Metadata | null,
+    callback?: (err: grpcWeb.RpcError,
+               response: finance_pb.RentalCashFlowResponse) => void) {
+    if (callback !== undefined) {
+      return this.client_.rpcCall(
+        this.hostname_ +
+          '/sensen.finance.Finance/ComputeRentalCashFlow',
+        request,
+        metadata || {},
+        this.methodDescriptorComputeRentalCashFlow,
+        callback);
+    }
+    return this.client_.unaryCall(
+    this.hostname_ +
+      '/sensen.finance.Finance/ComputeRentalCashFlow',
+    request,
+    metadata || {},
+    this.methodDescriptorComputeRentalCashFlow);
+  }
+
   methodDescriptorComputeHomeFutureValue = new grpcWeb.MethodDescriptor(
     '/sensen.finance.Finance/ComputeHomeFutureValue',
     grpcWeb.MethodType.UNARY,
@@ -1628,6 +1757,49 @@ export class FinanceClient {
     request,
     metadata || {},
     this.methodDescriptorComputeClosingCosts);
+  }
+
+  methodDescriptorExplainMortgage = new grpcWeb.MethodDescriptor(
+    '/sensen.finance.Finance/ExplainMortgage',
+    grpcWeb.MethodType.UNARY,
+    finance_pb.ExplainMortgageRequest,
+    finance_pb.ExplainMortgageResponse,
+    (request: finance_pb.ExplainMortgageRequest) => {
+      return request.serializeBinary();
+    },
+    finance_pb.ExplainMortgageResponse.deserializeBinary
+  );
+
+  explainMortgage(
+    request: finance_pb.ExplainMortgageRequest,
+    metadata?: grpcWeb.Metadata | null): Promise<finance_pb.ExplainMortgageResponse>;
+
+  explainMortgage(
+    request: finance_pb.ExplainMortgageRequest,
+    metadata: grpcWeb.Metadata | null,
+    callback: (err: grpcWeb.RpcError,
+               response: finance_pb.ExplainMortgageResponse) => void): grpcWeb.ClientReadableStream<finance_pb.ExplainMortgageResponse>;
+
+  explainMortgage(
+    request: finance_pb.ExplainMortgageRequest,
+    metadata?: grpcWeb.Metadata | null,
+    callback?: (err: grpcWeb.RpcError,
+               response: finance_pb.ExplainMortgageResponse) => void) {
+    if (callback !== undefined) {
+      return this.client_.rpcCall(
+        this.hostname_ +
+          '/sensen.finance.Finance/ExplainMortgage',
+        request,
+        metadata || {},
+        this.methodDescriptorExplainMortgage,
+        callback);
+    }
+    return this.client_.unaryCall(
+    this.hostname_ +
+      '/sensen.finance.Finance/ExplainMortgage',
+    request,
+    metadata || {},
+    this.methodDescriptorExplainMortgage);
   }
 
   methodDescriptorRefreshStateAssumptions = new grpcWeb.MethodDescriptor(
