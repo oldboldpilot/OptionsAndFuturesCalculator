@@ -198,17 +198,60 @@ struct Registry {
     return sortedUnique(std::move(out));
 }
 
+/**
+ * A loader message with the plugin directory taken out of it.
+ *
+ * `SharedLibrary::open` documents its error as "the loader's own message
+ * (dlerror, or the Windows error code)", and glibc's dlerror BEGINS WITH THE
+ * PATH dlopen was handed:
+ *
+ *     /some/install/dir/libx.so: cannot open shared object file: No such file
+ *
+ * That text is interpolated into a refusal, and refusals are published by
+ * GetDepreciationCapabilities on an ungated surface, so printing only the
+ * basename of the file is not enough on its own -- the directory arrives inside
+ * the message instead. The reason is the useful half and is kept verbatim.
+ */
+[[nodiscard]] auto withoutDirectory(std::string text, const fs::path& file) -> std::string {
+    auto dir = file.parent_path().string();
+    if (!dir.empty()) {
+        dir.push_back('/');
+        for (auto at = text.find(dir); at != std::string::npos; at = text.find(dir, at)) {
+            text.erase(at, dir.size());
+        }
+    }
+    // Removing the directory leaves dlerror's own "<file>: " in front of the
+    // reason, and the caller prefixes the same name again -- "libx.so: libx.so:
+    // cannot open shared object file". The reason is what the second half adds,
+    // so a leading repeat of the file's own name is dropped.
+    const auto repeated = file.filename().string() + ": ";
+    if (text.starts_with(repeated)) { text.erase(0, repeated.size()); }
+    return text;
+}
+
 void loadOne(const fs::path& manifest_file, Registry& reg) {
     auto& refusals = reg.report.refusals;
 
+    // A REFUSAL IS PUBLISHED, SO IT CARRIES THE FILE NAME AND NEVER THE PATH.
+    // `report.refusals` is returned verbatim by GetDepreciationCapabilities, and
+    // the Finance surface is deliberately ungated (see "Security posture" in
+    // docs/ENGINEERING_NOTES.md), so every string here reaches any caller that
+    // asks. The other eight refusal sites in this file already use
+    // `file.filename()`; these two used `manifest_file.string()`, which is the
+    // ABSOLUTE path, so a manifest that merely failed to parse would have told
+    // the world the container's plugin directory layout. The basename is all a
+    // reader needs to find the offending file, and the full path is in the
+    // server's own log where it belongs.
+    const auto name = manifest_file.filename().string();
+
     const auto text = readFileText(manifest_file);
     if (!text.has_value()) {
-        refusals.push_back(std::format("{}: unreadable manifest", manifest_file.string()));
+        refusals.push_back(std::format("{}: unreadable manifest", name));
         return;
     }
     auto parsed = fastjson::parse(text.value());
     if (!parsed.has_value() || !parsed.value().is_object()) {
-        refusals.push_back(std::format("{}: invalid JSON manifest", manifest_file.string()));
+        refusals.push_back(std::format("{}: invalid JSON manifest", name));
         return;
     }
     const auto& obj = parsed.value().as_object();
@@ -247,7 +290,8 @@ void loadOne(const fs::path& manifest_file, Registry& reg) {
 
     auto opened = sensen::dl::SharedLibrary::open(library_file);
     if (!opened.has_value()) {
-        refusals.push_back(std::format("{}: {}", library_file.filename().string(), opened.error()));
+        refusals.push_back(std::format("{}: {}", library_file.filename().string(),
+                                       withoutDirectory(opened.error(), library_file)));
         return;
     }
     auto library = std::make_shared<sensen::dl::SharedLibrary>(std::move(opened.value()));
@@ -262,7 +306,10 @@ void loadOne(const fs::path& manifest_file, Registry& reg) {
     };
     const auto entry = sensen::dl::validatePluginHandshake(*library, spec);
     if (!entry.has_value()) {
-        refusals.push_back(std::format("{}: {}", library_file.filename().string(), entry.error().detail));
+        // Sanitised for the same reason: the handshake detail is built from the
+        // loader's own strings and a symbol lookup failure can carry the path too.
+        refusals.push_back(std::format("{}: {}", library_file.filename().string(),
+                                       withoutDirectory(entry.error().detail, library_file)));
         return;
     }
 

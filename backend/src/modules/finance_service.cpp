@@ -2479,6 +2479,18 @@ class FinanceServiceImpl final : public sensen::finance::Finance::Service {
         if (auto s = require_finite(request->life(), "life"); !s.ok()) return s;
         if (auto s = require_finite(request->period(), "period"); !s.ok()) return s;
         if (auto s = require_finite(request->factor(), "factor"); !s.ok()) return s;
+        // The MONEY doubles and the multiplier that scales them need the magnitude
+        // guard too, for the reason set out on check_double_magnitude: finite is not
+        // the same as representable downstream. Measured 2026-12-05 against the
+        // deployed engine, cost=1e308 answered OK with value 2e+307.
+        //
+        // `life` and `period` are omitted on purpose. They are a count of years and
+        // an index into them, they DIVIDE rather than multiply the basis, and the
+        // positivity checks below already reject the degenerate end; a large one
+        // makes the charge smaller, never unrepresentable.
+        if (auto s = check_double_magnitude(request->cost(), "cost"); !s.ok()) return s;
+        if (auto s = check_double_magnitude(request->salvage(), "salvage"); !s.ok()) return s;
+        if (auto s = check_double_magnitude(request->factor(), "factor"); !s.ok()) return s;
         double v = 0.0;
         switch (request->method()) {
             case sensen::finance::DepreciationRequest::STRAIGHT_LINE:
@@ -2593,6 +2605,23 @@ class FinanceServiceImpl final : public sensen::finance::Finance::Service {
             return st;
         }
         if (auto st = require_finite(request->total_placed_in_service(), "total_placed_in_service");
+            !st.ok()) {
+            return st;
+        }
+        // REQUIRE_FINITE IS ONLY HALF THE PAIR, as its own sibling's comment says:
+        // 1e308 is a perfectly finite double and sailed straight through. Measured
+        // against the deployed engine 2026-12-05 -- cost=1e308 answered OK with
+        // firstYearTotal 2.0000000000000002e+307, while ComputeCumulative refused
+        // present_value=1e16 the same minute, because that RPC calls this guard and
+        // this one did not. The money doubles get the same 1e15 bound as every other
+        // money double on this surface.
+        //
+        // business_use_fraction is deliberately absent: the rule plugin already
+        // confines it to (0, 1], which is a tighter bound than any magnitude check,
+        // and a second copy here would be a limit that can drift from the first.
+        if (auto st = check_double_magnitude(request->cost(), "cost"); !st.ok()) { return st; }
+        if (auto st = check_double_magnitude(request->total_placed_in_service(),
+                                            "total_placed_in_service");
             !st.ok()) {
             return st;
         }

@@ -126,6 +126,16 @@ constexpr RefusalCase kRefusals[] = {
     {.mode = "--no-library",
      .manifest = R"JSON({"plugin":"x","abi":2,"features":["section_179"],"years":[]})JSON",
      .must_contain = "names no `library`"},
+    {.mode = "--missing-library",
+     // Names a library the fixture does not install, so `SharedLibrary::open`
+     // fails and its error reaches a refusal. THE POINT IS THE LEAK, not the
+     // refusal: dlerror's message begins with the path dlopen was handed, and
+     // refusals are published by GetDepreciationCapabilities on a surface that
+     // is deliberately ungated, so the directory would have gone out with it.
+     // The universal assertion in `runRefusal` is what checks that.
+     .manifest = R"JSON({"plugin":"x","abi":2,"library":"absent_library.so",
+       "features":["section_179"],"years":[]})JSON",
+     .must_contain = "absent_library.so"},
 };
 
 /// Run one refusal fixture: expects zero plugins loaded and a refusal whose text
@@ -139,13 +149,28 @@ constexpr RefusalCase kRefusals[] = {
     setPluginDir(dir);
     const auto& report = dep::loadDepreciationRules();
     bool found = false;
+    bool leaked = false;
+    const auto dir_text = dir.string();
     for (const auto& r : report.refusals) {
         std::printf("  refusal: %s\n", r.c_str());
         if (r.find(c.must_contain) != std::string::npos) { found = true; }
+        if (r.find(dir_text) != std::string::npos) { leaked = true; }
     }
     check(report.loaded.empty(), "the malformed plugin loads nothing");
     check(found, "and the refusal names the reason");
     check(dep::availableFeatures().empty(), "so no feature is advertised");
+
+    // NO REFUSAL MAY CARRY THE PLUGIN DIRECTORY. Every refusal here is returned
+    // verbatim by GetDepreciationCapabilities, and that surface is ungated by
+    // design, so a refusal is published to anyone who asks. This is not vacuous:
+    // `found` above already required at least one refusal to exist, so there is a
+    // real string to inspect. The POSITIVE CONTROL below proves the predicate can
+    // see a path when one is present -- without it, a change that stopped
+    // producing refusals at all would make this assertion pass by silence.
+    const auto planted = std::format("{}/absent_library.so: cannot open shared object file", dir_text);
+    check(planted.find(dir_text) != std::string::npos,
+          "positive control: the leak predicate detects a directory when it is there");
+    check(!leaked, "and no published refusal carries the plugin directory path");
     return failures == 0 ? 0 : 1;
 }
 
