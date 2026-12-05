@@ -112,7 +112,15 @@ for name in "${PROTOS[@]}"; do
         continue
     fi
 
-    for msg in $(grep -oE "${pb_prefix}\.[A-Za-z]+" "$client_ts" \
+    # THE CHARACTER CLASS MUST ADMIT DIGITS. It was [A-Za-z]+ until 2026-12-05,
+    # which stopped at the first digit of a message name: the client's
+    # finance_pb.Section179ElectionRequest was read as finance_pb.Section, the
+    # runtime had no such message, and the check failed on generated output that
+    # was in fact complete and correct. The §179 election messages are the first
+    # in these protos to carry a digit, so the defect sat latent until one did.
+    # It fails CLOSED, so the symptom was a blocked codegen rather than a bad
+    # client -- but the error it printed named a message nobody wrote.
+    for msg in $(grep -oE "${pb_prefix}\.[A-Za-z][A-Za-z0-9_]*" "$client_ts" \
                  | sed "s/${pb_prefix}\.//" | sort -u); do
         if ! grep -q "proto\.${package_dotted}\.${msg}'" "$pb_js"; then
             echo "  MISSING in runtime (${name}): ${msg}" >&2

@@ -399,6 +399,27 @@ export class AmortizationRequest extends jspb.Message {
   getOriginalHomeValue(): string;
   setOriginalHomeValue(value: string): AmortizationRequest;
 
+  getAnnualRepairs(): string;
+  setAnnualRepairs(value: string): AmortizationRequest;
+
+  getAnnualInsurance(): string;
+  setAnnualInsurance(value: string): AmortizationRequest;
+
+  getAnnualCostGrowth(): string;
+  setAnnualCostGrowth(value: string): AmortizationRequest;
+
+  getHelocDrawnAmount(): string;
+  setHelocDrawnAmount(value: string): AmortizationRequest;
+
+  getHelocAnnualRate(): string;
+  setHelocAnnualRate(value: string): AmortizationRequest;
+
+  getHelocTermYears(): number;
+  setHelocTermYears(value: number): AmortizationRequest;
+
+  getMonthlyHoa(): string;
+  setMonthlyHoa(value: string): AmortizationRequest;
+
   serializeBinary(): Uint8Array;
   toObject(includeInstance?: boolean): AmortizationRequest.AsObject;
   static toObject(includeInstance: boolean, msg: AmortizationRequest): AmortizationRequest.AsObject;
@@ -415,6 +436,13 @@ export namespace AmortizationRequest {
     monthlyOverpayment: string,
     pmiAnnualRate: string,
     originalHomeValue: string,
+    annualRepairs: string,
+    annualInsurance: string,
+    annualCostGrowth: string,
+    helocDrawnAmount: string,
+    helocAnnualRate: string,
+    helocTermYears: number,
+    monthlyHoa: string,
   }
 }
 
@@ -443,6 +471,18 @@ export class AmortizationRow extends jspb.Message {
   getEndBalance(): string;
   setEndBalance(value: string): AmortizationRow;
 
+  getRepairsPaid(): string;
+  setRepairsPaid(value: string): AmortizationRow;
+
+  getInsurancePaid(): string;
+  setInsurancePaid(value: string): AmortizationRow;
+
+  getHelocPayment(): string;
+  setHelocPayment(value: string): AmortizationRow;
+
+  getHoaPaid(): string;
+  setHoaPaid(value: string): AmortizationRow;
+
   serializeBinary(): Uint8Array;
   toObject(includeInstance?: boolean): AmortizationRow.AsObject;
   static toObject(includeInstance: boolean, msg: AmortizationRow): AmortizationRow.AsObject;
@@ -461,6 +501,10 @@ export namespace AmortizationRow {
     principalPaid: string,
     pmiPaid: string,
     endBalance: string,
+    repairsPaid: string,
+    insurancePaid: string,
+    helocPayment: string,
+    hoaPaid: string,
   }
 }
 
@@ -480,6 +524,24 @@ export class MortgageSummary extends jspb.Message {
   getActualTermMonths(): number;
   setActualTermMonths(value: number): MortgageSummary;
 
+  getTotalRepairsPaid(): string;
+  setTotalRepairsPaid(value: string): MortgageSummary;
+
+  getTotalInsurancePaid(): string;
+  setTotalInsurancePaid(value: string): MortgageSummary;
+
+  getTotalCostOfOwnership(): string;
+  setTotalCostOfOwnership(value: string): MortgageSummary;
+
+  getTotalHelocInterestPaid(): string;
+  setTotalHelocInterestPaid(value: string): MortgageSummary;
+
+  getTotalHelocPaid(): string;
+  setTotalHelocPaid(value: string): MortgageSummary;
+
+  getTotalHoaPaid(): string;
+  setTotalHoaPaid(value: string): MortgageSummary;
+
   serializeBinary(): Uint8Array;
   toObject(includeInstance?: boolean): MortgageSummary.AsObject;
   static toObject(includeInstance: boolean, msg: MortgageSummary): MortgageSummary.AsObject;
@@ -495,6 +557,12 @@ export namespace MortgageSummary {
     totalPmiPaid: string,
     totalPaymentsPaid: string,
     actualTermMonths: number,
+    totalRepairsPaid: string,
+    totalInsurancePaid: string,
+    totalCostOfOwnership: string,
+    totalHelocInterestPaid: string,
+    totalHelocPaid: string,
+    totalHoaPaid: string,
   }
 }
 
@@ -546,6 +614,27 @@ export class DetailedAmortizationRequest extends jspb.Message {
   getAnnualTaxRate(): string;
   setAnnualTaxRate(value: string): DetailedAmortizationRequest;
 
+  getAnnualRepairs(): string;
+  setAnnualRepairs(value: string): DetailedAmortizationRequest;
+
+  getAnnualInsurance(): string;
+  setAnnualInsurance(value: string): DetailedAmortizationRequest;
+
+  getAnnualCostGrowth(): string;
+  setAnnualCostGrowth(value: string): DetailedAmortizationRequest;
+
+  getHelocDrawnAmount(): string;
+  setHelocDrawnAmount(value: string): DetailedAmortizationRequest;
+
+  getHelocAnnualRate(): string;
+  setHelocAnnualRate(value: string): DetailedAmortizationRequest;
+
+  getHelocTermYears(): number;
+  setHelocTermYears(value: number): DetailedAmortizationRequest;
+
+  getMonthlyHoa(): string;
+  setMonthlyHoa(value: string): DetailedAmortizationRequest;
+
   serializeBinary(): Uint8Array;
   toObject(includeInstance?: boolean): DetailedAmortizationRequest.AsObject;
   static toObject(includeInstance: boolean, msg: DetailedAmortizationRequest): DetailedAmortizationRequest.AsObject;
@@ -563,6 +652,13 @@ export namespace DetailedAmortizationRequest {
     pmiAnnualRate: string,
     originalHomeValue: string,
     annualTaxRate: string,
+    annualRepairs: string,
+    annualInsurance: string,
+    annualCostGrowth: string,
+    helocDrawnAmount: string,
+    helocAnnualRate: string,
+    helocTermYears: number,
+    monthlyHoa: string,
   }
 }
 
@@ -594,6 +690,18 @@ export class DetailedAmortizationRow extends jspb.Message {
   getEndBalance(): string;
   setEndBalance(value: string): DetailedAmortizationRow;
 
+  getRepairsPaid(): string;
+  setRepairsPaid(value: string): DetailedAmortizationRow;
+
+  getInsurancePaid(): string;
+  setInsurancePaid(value: string): DetailedAmortizationRow;
+
+  getHelocPayment(): string;
+  setHelocPayment(value: string): DetailedAmortizationRow;
+
+  getHoaPaid(): string;
+  setHoaPaid(value: string): DetailedAmortizationRow;
+
   serializeBinary(): Uint8Array;
   toObject(includeInstance?: boolean): DetailedAmortizationRow.AsObject;
   static toObject(includeInstance: boolean, msg: DetailedAmortizationRow): DetailedAmortizationRow.AsObject;
@@ -613,6 +721,10 @@ export namespace DetailedAmortizationRow {
     pmiPaid: string,
     taxSavings: string,
     endBalance: string,
+    repairsPaid: string,
+    insurancePaid: string,
+    helocPayment: string,
+    hoaPaid: string,
   }
 }
 
@@ -635,6 +747,24 @@ export class DetailedMortgageSummary extends jspb.Message {
   getActualTermMonths(): number;
   setActualTermMonths(value: number): DetailedMortgageSummary;
 
+  getTotalRepairsPaid(): string;
+  setTotalRepairsPaid(value: string): DetailedMortgageSummary;
+
+  getTotalInsurancePaid(): string;
+  setTotalInsurancePaid(value: string): DetailedMortgageSummary;
+
+  getTotalCostOfOwnership(): string;
+  setTotalCostOfOwnership(value: string): DetailedMortgageSummary;
+
+  getTotalHelocInterestPaid(): string;
+  setTotalHelocInterestPaid(value: string): DetailedMortgageSummary;
+
+  getTotalHelocPaid(): string;
+  setTotalHelocPaid(value: string): DetailedMortgageSummary;
+
+  getTotalHoaPaid(): string;
+  setTotalHoaPaid(value: string): DetailedMortgageSummary;
+
   serializeBinary(): Uint8Array;
   toObject(includeInstance?: boolean): DetailedMortgageSummary.AsObject;
   static toObject(includeInstance: boolean, msg: DetailedMortgageSummary): DetailedMortgageSummary.AsObject;
@@ -651,6 +781,12 @@ export namespace DetailedMortgageSummary {
     totalPaymentsPaid: string,
     totalTaxSavings: string,
     actualTermMonths: number,
+    totalRepairsPaid: string,
+    totalInsurancePaid: string,
+    totalCostOfOwnership: string,
+    totalHelocInterestPaid: string,
+    totalHelocPaid: string,
+    totalHoaPaid: string,
   }
 }
 
@@ -772,6 +908,24 @@ export class HelocRequest extends jspb.Message {
   getPaymentsPerYear(): number;
   setPaymentsPerYear(value: number): HelocRequest;
 
+  getCurrentMortgageAnnualRate(): string;
+  setCurrentMortgageAnnualRate(value: string): HelocRequest;
+
+  getCurrentMortgageRemainingMonths(): number;
+  setCurrentMortgageRemainingMonths(value: number): HelocRequest;
+
+  getAnnualRepairs(): string;
+  setAnnualRepairs(value: string): HelocRequest;
+
+  getAnnualInsurance(): string;
+  setAnnualInsurance(value: string): HelocRequest;
+
+  getAnnualPropertyTax(): string;
+  setAnnualPropertyTax(value: string): HelocRequest;
+
+  getMonthlyHoa(): string;
+  setMonthlyHoa(value: string): HelocRequest;
+
   serializeBinary(): Uint8Array;
   toObject(includeInstance?: boolean): HelocRequest.AsObject;
   static toObject(includeInstance: boolean, msg: HelocRequest): HelocRequest.AsObject;
@@ -789,6 +943,12 @@ export namespace HelocRequest {
     annualRate: string,
     repaymentTermYears: number,
     paymentsPerYear: number,
+    currentMortgageAnnualRate: string,
+    currentMortgageRemainingMonths: number,
+    annualRepairs: string,
+    annualInsurance: string,
+    annualPropertyTax: string,
+    monthlyHoa: string,
   }
 }
 
@@ -801,6 +961,41 @@ export class HelocResponse extends jspb.Message {
 
   getRepaymentPeriodPayment(): string;
   setRepaymentPeriodPayment(value: string): HelocResponse;
+
+  getMortgageScheduleList(): Array<AmortizationRow>;
+  setMortgageScheduleList(value: Array<AmortizationRow>): HelocResponse;
+  clearMortgageScheduleList(): HelocResponse;
+  addMortgageSchedule(value?: AmortizationRow, index?: number): AmortizationRow;
+
+  getHelocScheduleList(): Array<AmortizationRow>;
+  setHelocScheduleList(value: Array<AmortizationRow>): HelocResponse;
+  clearHelocScheduleList(): HelocResponse;
+  addHelocSchedule(value?: AmortizationRow, index?: number): AmortizationRow;
+
+  getMortgageSummary(): MortgageSummary | undefined;
+  setMortgageSummary(value?: MortgageSummary): HelocResponse;
+  hasMortgageSummary(): boolean;
+  clearMortgageSummary(): HelocResponse;
+
+  getHelocSummary(): MortgageSummary | undefined;
+  setHelocSummary(value?: MortgageSummary): HelocResponse;
+  hasHelocSummary(): boolean;
+  clearHelocSummary(): HelocResponse;
+
+  getCombinedMonthlyPayment(): string;
+  setCombinedMonthlyPayment(value: string): HelocResponse;
+
+  getMortgageEndsMonth(): number;
+  setMortgageEndsMonth(value: number): HelocResponse;
+
+  getHelocEndsMonth(): number;
+  setHelocEndsMonth(value: number): HelocResponse;
+
+  getMonthlyCarryingCosts(): string;
+  setMonthlyCarryingCosts(value: string): HelocResponse;
+
+  getTotalMonthlyObligation(): string;
+  setTotalMonthlyObligation(value: string): HelocResponse;
 
   serializeBinary(): Uint8Array;
   toObject(includeInstance?: boolean): HelocResponse.AsObject;
@@ -815,6 +1010,15 @@ export namespace HelocResponse {
     availableEquity: string,
     drawPeriodPayment: string,
     repaymentPeriodPayment: string,
+    mortgageScheduleList: Array<AmortizationRow.AsObject>,
+    helocScheduleList: Array<AmortizationRow.AsObject>,
+    mortgageSummary?: MortgageSummary.AsObject,
+    helocSummary?: MortgageSummary.AsObject,
+    combinedMonthlyPayment: string,
+    mortgageEndsMonth: number,
+    helocEndsMonth: number,
+    monthlyCarryingCosts: string,
+    totalMonthlyObligation: string,
   }
 }
 
@@ -1278,6 +1482,175 @@ export namespace DepreciationRequest {
     SUM_OF_YEARS_DIGITS = 1,
     DECLINING_BALANCE = 2,
     MACRS = 3,
+  }
+}
+
+export class Section179ElectionRequest extends jspb.Message {
+  getTaxYear(): number;
+  setTaxYear(value: number): Section179ElectionRequest;
+
+  getCost(): number;
+  setCost(value: number): Section179ElectionRequest;
+
+  getKind(): Section179ElectionRequest.PropertyKind;
+  setKind(value: Section179ElectionRequest.PropertyKind): Section179ElectionRequest;
+
+  getBusinessUseFraction(): number;
+  setBusinessUseFraction(value: number): Section179ElectionRequest;
+
+  getTotalPlacedInService(): number;
+  setTotalPlacedInService(value: number): Section179ElectionRequest;
+
+  getElectSection179(): boolean;
+  setElectSection179(value: boolean): Section179ElectionRequest;
+
+  getElectBonus(): boolean;
+  setElectBonus(value: boolean): Section179ElectionRequest;
+
+  getAcquiredOn(): string;
+  setAcquiredOn(value: string): Section179ElectionRequest;
+
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): Section179ElectionRequest.AsObject;
+  static toObject(includeInstance: boolean, msg: Section179ElectionRequest): Section179ElectionRequest.AsObject;
+  static serializeBinaryToWriter(message: Section179ElectionRequest, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): Section179ElectionRequest;
+  static deserializeBinaryFromReader(message: Section179ElectionRequest, reader: jspb.BinaryReader): Section179ElectionRequest;
+}
+
+export namespace Section179ElectionRequest {
+  export type AsObject = {
+    taxYear: number,
+    cost: number,
+    kind: Section179ElectionRequest.PropertyKind,
+    businessUseFraction: number,
+    totalPlacedInService: number,
+    electSection179: boolean,
+    electBonus: boolean,
+    acquiredOn: string,
+  }
+
+  export enum PropertyKind { 
+    PASSENGER_VEHICLE = 0,
+    HEAVY_SUV = 1,
+    EXEMPT_WORK_VEHICLE = 2,
+    OTHER_EQUIPMENT = 3,
+  }
+}
+
+export class Section179ElectionResponse extends jspb.Message {
+  getSection179(): number;
+  setSection179(value: number): Section179ElectionResponse;
+
+  getBonus(): number;
+  setBonus(value: number): Section179ElectionResponse;
+
+  getMacrsFirstYear(): number;
+  setMacrsFirstYear(value: number): Section179ElectionResponse;
+
+  getFirstYearTotal(): number;
+  setFirstYearTotal(value: number): Section179ElectionResponse;
+
+  getRemainingBasis(): number;
+  setRemainingBasis(value: number): Section179ElectionResponse;
+
+  getLuxuryCapApplied(): boolean;
+  setLuxuryCapApplied(value: boolean): Section179ElectionResponse;
+
+  getLuxuryCap(): number;
+  setLuxuryCap(value: number): Section179ElectionResponse;
+
+  getSuvCapApplied(): boolean;
+  setSuvCapApplied(value: boolean): Section179ElectionResponse;
+
+  getSuvCap(): number;
+  setSuvCap(value: number): Section179ElectionResponse;
+
+  getBonusPercentApplied(): number;
+  setBonusPercentApplied(value: number): Section179ElectionResponse;
+
+  getNotesList(): Array<string>;
+  setNotesList(value: Array<string>): Section179ElectionResponse;
+  clearNotesList(): Section179ElectionResponse;
+  addNotes(value: string, index?: number): Section179ElectionResponse;
+
+  getRuleSet(): string;
+  setRuleSet(value: string): Section179ElectionResponse;
+
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): Section179ElectionResponse.AsObject;
+  static toObject(includeInstance: boolean, msg: Section179ElectionResponse): Section179ElectionResponse.AsObject;
+  static serializeBinaryToWriter(message: Section179ElectionResponse, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): Section179ElectionResponse;
+  static deserializeBinaryFromReader(message: Section179ElectionResponse, reader: jspb.BinaryReader): Section179ElectionResponse;
+}
+
+export namespace Section179ElectionResponse {
+  export type AsObject = {
+    section179: number,
+    bonus: number,
+    macrsFirstYear: number,
+    firstYearTotal: number,
+    remainingBasis: number,
+    luxuryCapApplied: boolean,
+    luxuryCap: number,
+    suvCapApplied: boolean,
+    suvCap: number,
+    bonusPercentApplied: number,
+    notesList: Array<string>,
+    ruleSet: string,
+  }
+}
+
+export class DepreciationCapabilitiesRequest extends jspb.Message {
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): DepreciationCapabilitiesRequest.AsObject;
+  static toObject(includeInstance: boolean, msg: DepreciationCapabilitiesRequest): DepreciationCapabilitiesRequest.AsObject;
+  static serializeBinaryToWriter(message: DepreciationCapabilitiesRequest, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): DepreciationCapabilitiesRequest;
+  static deserializeBinaryFromReader(message: DepreciationCapabilitiesRequest, reader: jspb.BinaryReader): DepreciationCapabilitiesRequest;
+}
+
+export namespace DepreciationCapabilitiesRequest {
+  export type AsObject = {
+  }
+}
+
+export class DepreciationCapabilitiesResponse extends jspb.Message {
+  getFeaturesList(): Array<string>;
+  setFeaturesList(value: Array<string>): DepreciationCapabilitiesResponse;
+  clearFeaturesList(): DepreciationCapabilitiesResponse;
+  addFeatures(value: string, index?: number): DepreciationCapabilitiesResponse;
+
+  getSupportedYearsList(): Array<number>;
+  setSupportedYearsList(value: Array<number>): DepreciationCapabilitiesResponse;
+  clearSupportedYearsList(): DepreciationCapabilitiesResponse;
+  addSupportedYears(value: number, index?: number): DepreciationCapabilitiesResponse;
+
+  getRuleSetsList(): Array<string>;
+  setRuleSetsList(value: Array<string>): DepreciationCapabilitiesResponse;
+  clearRuleSetsList(): DepreciationCapabilitiesResponse;
+  addRuleSets(value: string, index?: number): DepreciationCapabilitiesResponse;
+
+  getRefusalsList(): Array<string>;
+  setRefusalsList(value: Array<string>): DepreciationCapabilitiesResponse;
+  clearRefusalsList(): DepreciationCapabilitiesResponse;
+  addRefusals(value: string, index?: number): DepreciationCapabilitiesResponse;
+
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): DepreciationCapabilitiesResponse.AsObject;
+  static toObject(includeInstance: boolean, msg: DepreciationCapabilitiesResponse): DepreciationCapabilitiesResponse.AsObject;
+  static serializeBinaryToWriter(message: DepreciationCapabilitiesResponse, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): DepreciationCapabilitiesResponse;
+  static deserializeBinaryFromReader(message: DepreciationCapabilitiesResponse, reader: jspb.BinaryReader): DepreciationCapabilitiesResponse;
+}
+
+export namespace DepreciationCapabilitiesResponse {
+  export type AsObject = {
+    featuresList: Array<string>,
+    supportedYearsList: Array<number>,
+    ruleSetsList: Array<string>,
+    refusalsList: Array<string>,
   }
 }
 
@@ -1751,6 +2124,246 @@ export namespace RentalRoiResponse {
   }
 }
 
+export class RentalCashFlowRequest extends jspb.Message {
+  getPropertyPrice(): string;
+  setPropertyPrice(value: string): RentalCashFlowRequest;
+
+  getDownPayment(): string;
+  setDownPayment(value: string): RentalCashFlowRequest;
+
+  getClosingCosts(): string;
+  setClosingCosts(value: string): RentalCashFlowRequest;
+
+  getLoanAnnualRate(): string;
+  setLoanAnnualRate(value: string): RentalCashFlowRequest;
+
+  getLoanTermYears(): number;
+  setLoanTermYears(value: number): RentalCashFlowRequest;
+
+  getMonthlyGrossRent(): string;
+  setMonthlyGrossRent(value: string): RentalCashFlowRequest;
+
+  getAnnualRentIncrease(): string;
+  setAnnualRentIncrease(value: string): RentalCashFlowRequest;
+
+  getOccupancyRate(): string;
+  setOccupancyRate(value: string): RentalCashFlowRequest;
+
+  getAnnualPropertyTax(): string;
+  setAnnualPropertyTax(value: string): RentalCashFlowRequest;
+
+  getAnnualInsurance(): string;
+  setAnnualInsurance(value: string): RentalCashFlowRequest;
+
+  getAnnualRepairs(): string;
+  setAnnualRepairs(value: string): RentalCashFlowRequest;
+
+  getAnnualCapexReserve(): string;
+  setAnnualCapexReserve(value: string): RentalCashFlowRequest;
+
+  getMonthlyHoa(): string;
+  setMonthlyHoa(value: string): RentalCashFlowRequest;
+
+  getManagementFeeRate(): string;
+  setManagementFeeRate(value: string): RentalCashFlowRequest;
+
+  getAnnualOtherExpenses(): string;
+  setAnnualOtherExpenses(value: string): RentalCashFlowRequest;
+
+  getAnnualExpenseIncrease(): string;
+  setAnnualExpenseIncrease(value: string): RentalCashFlowRequest;
+
+  getAnnualAppreciation(): string;
+  setAnnualAppreciation(value: string): RentalCashFlowRequest;
+
+  getSellingCostPercent(): string;
+  setSellingCostPercent(value: string): RentalCashFlowRequest;
+
+  getYears(): number;
+  setYears(value: number): RentalCashFlowRequest;
+
+  getHelocDrawnAmount(): string;
+  setHelocDrawnAmount(value: string): RentalCashFlowRequest;
+
+  getHelocAnnualRate(): string;
+  setHelocAnnualRate(value: string): RentalCashFlowRequest;
+
+  getHelocTermYears(): number;
+  setHelocTermYears(value: number): RentalCashFlowRequest;
+
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): RentalCashFlowRequest.AsObject;
+  static toObject(includeInstance: boolean, msg: RentalCashFlowRequest): RentalCashFlowRequest.AsObject;
+  static serializeBinaryToWriter(message: RentalCashFlowRequest, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): RentalCashFlowRequest;
+  static deserializeBinaryFromReader(message: RentalCashFlowRequest, reader: jspb.BinaryReader): RentalCashFlowRequest;
+}
+
+export namespace RentalCashFlowRequest {
+  export type AsObject = {
+    propertyPrice: string,
+    downPayment: string,
+    closingCosts: string,
+    loanAnnualRate: string,
+    loanTermYears: number,
+    monthlyGrossRent: string,
+    annualRentIncrease: string,
+    occupancyRate: string,
+    annualPropertyTax: string,
+    annualInsurance: string,
+    annualRepairs: string,
+    annualCapexReserve: string,
+    monthlyHoa: string,
+    managementFeeRate: string,
+    annualOtherExpenses: string,
+    annualExpenseIncrease: string,
+    annualAppreciation: string,
+    sellingCostPercent: string,
+    years: number,
+    helocDrawnAmount: string,
+    helocAnnualRate: string,
+    helocTermYears: number,
+  }
+}
+
+export class RentalCashFlowRow extends jspb.Message {
+  getYear(): number;
+  setYear(value: number): RentalCashFlowRow;
+
+  getGrossScheduledRent(): string;
+  setGrossScheduledRent(value: string): RentalCashFlowRow;
+
+  getVacancyLoss(): string;
+  setVacancyLoss(value: string): RentalCashFlowRow;
+
+  getEffectiveGrossIncome(): string;
+  setEffectiveGrossIncome(value: string): RentalCashFlowRow;
+
+  getOperatingExpenses(): string;
+  setOperatingExpenses(value: string): RentalCashFlowRow;
+
+  getNetOperatingIncome(): string;
+  setNetOperatingIncome(value: string): RentalCashFlowRow;
+
+  getMortgageDebtService(): string;
+  setMortgageDebtService(value: string): RentalCashFlowRow;
+
+  getHelocDebtService(): string;
+  setHelocDebtService(value: string): RentalCashFlowRow;
+
+  getCashFlow(): string;
+  setCashFlow(value: string): RentalCashFlowRow;
+
+  getCumulativeCashFlow(): string;
+  setCumulativeCashFlow(value: string): RentalCashFlowRow;
+
+  getLoanBalance(): string;
+  setLoanBalance(value: string): RentalCashFlowRow;
+
+  getPropertyValue(): string;
+  setPropertyValue(value: string): RentalCashFlowRow;
+
+  getEquity(): string;
+  setEquity(value: string): RentalCashFlowRow;
+
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): RentalCashFlowRow.AsObject;
+  static toObject(includeInstance: boolean, msg: RentalCashFlowRow): RentalCashFlowRow.AsObject;
+  static serializeBinaryToWriter(message: RentalCashFlowRow, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): RentalCashFlowRow;
+  static deserializeBinaryFromReader(message: RentalCashFlowRow, reader: jspb.BinaryReader): RentalCashFlowRow;
+}
+
+export namespace RentalCashFlowRow {
+  export type AsObject = {
+    year: number,
+    grossScheduledRent: string,
+    vacancyLoss: string,
+    effectiveGrossIncome: string,
+    operatingExpenses: string,
+    netOperatingIncome: string,
+    mortgageDebtService: string,
+    helocDebtService: string,
+    cashFlow: string,
+    cumulativeCashFlow: string,
+    loanBalance: string,
+    propertyValue: string,
+    equity: string,
+  }
+}
+
+export class RentalCashFlowResponse extends jspb.Message {
+  getRowsList(): Array<RentalCashFlowRow>;
+  setRowsList(value: Array<RentalCashFlowRow>): RentalCashFlowResponse;
+  clearRowsList(): RentalCashFlowResponse;
+  addRows(value?: RentalCashFlowRow, index?: number): RentalCashFlowRow;
+
+  getOwnCashInvested(): string;
+  setOwnCashInvested(value: string): RentalCashFlowResponse;
+
+  getTotalCashToClose(): string;
+  setTotalCashToClose(value: string): RentalCashFlowResponse;
+
+  getYearOneNoi(): string;
+  setYearOneNoi(value: string): RentalCashFlowResponse;
+
+  getCapRate(): string;
+  setCapRate(value: string): RentalCashFlowResponse;
+
+  getCashOnCash(): string;
+  setCashOnCash(value: string): RentalCashFlowResponse;
+
+  getCashOnCashDefined(): boolean;
+  setCashOnCashDefined(value: boolean): RentalCashFlowResponse;
+
+  getDebtServiceCoverage(): string;
+  setDebtServiceCoverage(value: string): RentalCashFlowResponse;
+
+  getDebtServiceCoverageDefined(): boolean;
+  setDebtServiceCoverageDefined(value: boolean): RentalCashFlowResponse;
+
+  getTotalCashFlow(): string;
+  setTotalCashFlow(value: string): RentalCashFlowResponse;
+
+  getSalePrice(): string;
+  setSalePrice(value: string): RentalCashFlowResponse;
+
+  getSaleProceeds(): string;
+  setSaleProceeds(value: string): RentalCashFlowResponse;
+
+  getTotalProfit(): string;
+  setTotalProfit(value: string): RentalCashFlowResponse;
+
+  getAnyYearNegative(): boolean;
+  setAnyYearNegative(value: boolean): RentalCashFlowResponse;
+
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): RentalCashFlowResponse.AsObject;
+  static toObject(includeInstance: boolean, msg: RentalCashFlowResponse): RentalCashFlowResponse.AsObject;
+  static serializeBinaryToWriter(message: RentalCashFlowResponse, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): RentalCashFlowResponse;
+  static deserializeBinaryFromReader(message: RentalCashFlowResponse, reader: jspb.BinaryReader): RentalCashFlowResponse;
+}
+
+export namespace RentalCashFlowResponse {
+  export type AsObject = {
+    rowsList: Array<RentalCashFlowRow.AsObject>,
+    ownCashInvested: string,
+    totalCashToClose: string,
+    yearOneNoi: string,
+    capRate: string,
+    cashOnCash: string,
+    cashOnCashDefined: boolean,
+    debtServiceCoverage: string,
+    debtServiceCoverageDefined: boolean,
+    totalCashFlow: string,
+    salePrice: string,
+    saleProceeds: string,
+    totalProfit: string,
+    anyYearNegative: boolean,
+  }
+}
+
 export class HomeFutureValueRequest extends jspb.Message {
   getCurrentPropertyValue(): string;
   setCurrentPropertyValue(value: string): HomeFutureValueRequest;
@@ -1865,6 +2478,24 @@ export class RentVsBuyRequest extends jspb.Message {
   getAnnualInflationRate(): string;
   setAnnualInflationRate(value: string): RentVsBuyRequest;
 
+  getAnnualRepairs(): string;
+  setAnnualRepairs(value: string): RentVsBuyRequest;
+
+  getPmiAnnualRate(): string;
+  setPmiAnnualRate(value: string): RentVsBuyRequest;
+
+  getMonthlyOverpayment(): string;
+  setMonthlyOverpayment(value: string): RentVsBuyRequest;
+
+  getHelocDrawnAmount(): string;
+  setHelocDrawnAmount(value: string): RentVsBuyRequest;
+
+  getHelocAnnualRate(): string;
+  setHelocAnnualRate(value: string): RentVsBuyRequest;
+
+  getHelocTermYears(): number;
+  setHelocTermYears(value: number): RentVsBuyRequest;
+
   serializeBinary(): Uint8Array;
   toObject(includeInstance?: boolean): RentVsBuyRequest.AsObject;
   static toObject(includeInstance: boolean, msg: RentVsBuyRequest): RentVsBuyRequest.AsObject;
@@ -1890,6 +2521,12 @@ export namespace RentVsBuyRequest {
     closingCostsBuy: string,
     sellingCostPercent: string,
     annualInflationRate: string,
+    annualRepairs: string,
+    pmiAnnualRate: string,
+    monthlyOverpayment: string,
+    helocDrawnAmount: string,
+    helocAnnualRate: string,
+    helocTermYears: number,
   }
 }
 
@@ -1948,6 +2585,18 @@ export class RentVsBuyResponse extends jspb.Message {
   getRealRenterTerminalWealth(): string;
   setRealRenterTerminalWealth(value: string): RentVsBuyResponse;
 
+  getTotalRepairsPaid(): string;
+  setTotalRepairsPaid(value: string): RentVsBuyResponse;
+
+  getTotalPmiPaid(): string;
+  setTotalPmiPaid(value: string): RentVsBuyResponse;
+
+  getTotalHelocInterestPaid(): string;
+  setTotalHelocInterestPaid(value: string): RentVsBuyResponse;
+
+  getPmiEndsMonth(): number;
+  setPmiEndsMonth(value: number): RentVsBuyResponse;
+
   serializeBinary(): Uint8Array;
   toObject(includeInstance?: boolean): RentVsBuyResponse.AsObject;
   static toObject(includeInstance: boolean, msg: RentVsBuyResponse): RentVsBuyResponse.AsObject;
@@ -1976,6 +2625,10 @@ export namespace RentVsBuyResponse {
     realBuyingAdvantage: string,
     realOwnerTerminalWealth: string,
     realRenterTerminalWealth: string,
+    totalRepairsPaid: string,
+    totalPmiPaid: string,
+    totalHelocInterestPaid: string,
+    pmiEndsMonth: number,
   }
 }
 
@@ -2712,6 +3365,134 @@ export class RiskContributionResponse extends jspb.Message {
 export namespace RiskContributionResponse {
   export type AsObject = {
     contributionsList: Array<number>,
+  }
+}
+
+export class ExplainMortgageRequest extends jspb.Message {
+  getLoanAmount(): string;
+  setLoanAmount(value: string): ExplainMortgageRequest;
+
+  getAnnualRate(): string;
+  setAnnualRate(value: string): ExplainMortgageRequest;
+
+  getTermMonths(): number;
+  setTermMonths(value: number): ExplainMortgageRequest;
+
+  getMonthlyOverpayment(): string;
+  setMonthlyOverpayment(value: string): ExplainMortgageRequest;
+
+  getPmiAnnualRate(): string;
+  setPmiAnnualRate(value: string): ExplainMortgageRequest;
+
+  getOriginalHomeValue(): string;
+  setOriginalHomeValue(value: string): ExplainMortgageRequest;
+
+  getAnnualTaxRate(): string;
+  setAnnualTaxRate(value: string): ExplainMortgageRequest;
+
+  getAnnualRepairs(): string;
+  setAnnualRepairs(value: string): ExplainMortgageRequest;
+
+  getAnnualInsurance(): string;
+  setAnnualInsurance(value: string): ExplainMortgageRequest;
+
+  getAnnualCostGrowth(): string;
+  setAnnualCostGrowth(value: string): ExplainMortgageRequest;
+
+  getHelocDrawnAmount(): string;
+  setHelocDrawnAmount(value: string): ExplainMortgageRequest;
+
+  getHelocAnnualRate(): string;
+  setHelocAnnualRate(value: string): ExplainMortgageRequest;
+
+  getHelocTermYears(): number;
+  setHelocTermYears(value: number): ExplainMortgageRequest;
+
+  getPmiDropOffLtv(): string;
+  setPmiDropOffLtv(value: string): ExplainMortgageRequest;
+
+  getAnnualAppreciation(): string;
+  setAnnualAppreciation(value: string): ExplainMortgageRequest;
+
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): ExplainMortgageRequest.AsObject;
+  static toObject(includeInstance: boolean, msg: ExplainMortgageRequest): ExplainMortgageRequest.AsObject;
+  static serializeBinaryToWriter(message: ExplainMortgageRequest, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): ExplainMortgageRequest;
+  static deserializeBinaryFromReader(message: ExplainMortgageRequest, reader: jspb.BinaryReader): ExplainMortgageRequest;
+}
+
+export namespace ExplainMortgageRequest {
+  export type AsObject = {
+    loanAmount: string,
+    annualRate: string,
+    termMonths: number,
+    monthlyOverpayment: string,
+    pmiAnnualRate: string,
+    originalHomeValue: string,
+    annualTaxRate: string,
+    annualRepairs: string,
+    annualInsurance: string,
+    annualCostGrowth: string,
+    helocDrawnAmount: string,
+    helocAnnualRate: string,
+    helocTermYears: number,
+    pmiDropOffLtv: string,
+    annualAppreciation: string,
+  }
+}
+
+export class ExplanationPoint extends jspb.Message {
+  getTopic(): string;
+  setTopic(value: string): ExplanationPoint;
+
+  getText(): string;
+  setText(value: string): ExplanationPoint;
+
+  getItem(): number;
+  setItem(value: number): ExplanationPoint;
+
+  getField(): string;
+  setField(value: string): ExplanationPoint;
+
+  getValue(): string;
+  setValue(value: string): ExplanationPoint;
+
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): ExplanationPoint.AsObject;
+  static toObject(includeInstance: boolean, msg: ExplanationPoint): ExplanationPoint.AsObject;
+  static serializeBinaryToWriter(message: ExplanationPoint, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): ExplanationPoint;
+  static deserializeBinaryFromReader(message: ExplanationPoint, reader: jspb.BinaryReader): ExplanationPoint;
+}
+
+export namespace ExplanationPoint {
+  export type AsObject = {
+    topic: string,
+    text: string,
+    item: number,
+    field: string,
+    value: string,
+  }
+}
+
+export class ExplainMortgageResponse extends jspb.Message {
+  getPointsList(): Array<ExplanationPoint>;
+  setPointsList(value: Array<ExplanationPoint>): ExplainMortgageResponse;
+  clearPointsList(): ExplainMortgageResponse;
+  addPoints(value?: ExplanationPoint, index?: number): ExplanationPoint;
+
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): ExplainMortgageResponse.AsObject;
+  static toObject(includeInstance: boolean, msg: ExplainMortgageResponse): ExplainMortgageResponse.AsObject;
+  static serializeBinaryToWriter(message: ExplainMortgageResponse, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): ExplainMortgageResponse;
+  static deserializeBinaryFromReader(message: ExplainMortgageResponse, reader: jspb.BinaryReader): ExplainMortgageResponse;
+}
+
+export namespace ExplainMortgageResponse {
+  export type AsObject = {
+    pointsList: Array<ExplanationPoint.AsObject>,
   }
 }
 
