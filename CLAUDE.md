@@ -76,6 +76,34 @@ heading. Find one with grep -n '^## ' docs/ENGINEERING_NOTES.md and read it by l
   CCACHE_DISABLE=1. Note also that sensen master advanced 25 commits DURING that verification and
   the first push was rejected: re-measure after the rebase rather than carrying a green forward from
   the base you started on.
+  BUMPED AGAIN to a0a837778d on 2026-12-05, 4761 commits on from 5a6f836140, and the gate was RED a
+  second consecutive time -- 25 problems, in THREE shapes rather than one, which is the part worth
+  carrying. (1) Six std-only leaves in no group: decode_gpu_sync, decode_site_profile,
+  decode_telemetry, step_guard, cold_expert_slots and adapter_load_report. None imports a single
+  sensen module, so none constrains its own placement; the group is decided entirely by who imports
+  THEM, and their importers are the metal bodies FOUNDATION already lists. adapter_load_report could
+  go nowhere else, its importers spanning FOUNDATION and LLM. (2) THREE FILES WERE NEW BODIES OF
+  MODULES ALREADY LISTED -- metal_batch.cpp of sensen.metal_backend, metal_decode_telemetry.cpp of
+  sensen.metal_decode, metal_moe_cold.cpp of sensen.metal_moe. Nothing was missing from the module
+  list and all three interfaces were correct: a module can grow a translation unit without any
+  import changing, so the import walk has nothing to report while the build quietly loses a
+  definition, and it surfaces at LINK naming a symbol. That is a THIRD blind spot in the same gate,
+  beside the known one that a plain CALL is not an import edge. (3) sensen.rational needed a group
+  AND a layering edge: its imports (bigint, float256, scalar_math, float_types) are the set
+  linear_algebra records, so MATH is where they put it, but its importer sensen.logic_numeric is in
+  LOGIC, which did not DEPEND on MATH. LOGIC does now; nothing in MATH imports LOGIC, so no cycle.
+  Fixed upstream in sensen a0a837778d, which IS the pin: master moved three times in 45 minutes
+  during this bump (15 commits, then 13), so verifying master's tip and then pinning it is a race
+  that invalidates itself before it finishes. Pin your OWN pushed fix commit instead -- it can never
+  change and is an ancestor of master either way, which is why the previous pin was its fix commit
+  too. Verified at that pin: both gate arms exit 0 with 266 -> 282
+  files, scripts/check_sensen_closure_exceptions.py passes 10 arms with 0 failures, sensen's own
+  tools/sensen_slim_closure.py reports the groups match the source tree, calculator_engine links
+  with zero undefined references under CCACHE_DISABLE=1, and ctest is 215 tests, 0 failed. The 15 and 13 commits
+  touched only src/solver_bench and src/sat_plugins/maxsat, neither of which the registry names
+  (measured: 0 occurrences in the registry, in the engine's test build and in its ctest output), and
+  the gate and link were still re-run rather than argued about from the diff, because the claim being
+  certified names a SHA and a pin is state rather than a change.
 - Optional shared compile cache, BMI-aware where ccache is not: configure with -DSENSEN_COMPILE_CACHE=ON. Measured
   73 s to 5 s for sensen_slim in a fresh build directory, byte-identical output. Off unless asked; the deploy image
   does not use it, so it changes nothing that ships.
